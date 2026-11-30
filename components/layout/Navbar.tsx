@@ -125,9 +125,12 @@ export function Navbar({ user, products, logoSrc }: { user: NavUser; products: P
                 {t("signIn")}
               </Link>
             )}
-            <Link href="/packages" className={buttonClass("primary", "sm", "ms-2 hidden sm:inline-flex")}>
-              {t("joinNow")}
-            </Link>
+            {/* Signed-in members already have a membership; staff and admins never buy one. */}
+            {user ? null : (
+              <Link href="/packages" className={buttonClass("primary", "sm", "ms-2 hidden sm:inline-flex")}>
+                {t("joinNow")}
+              </Link>
+            )}
             <button
               type="button"
               className="flex h-10 w-10 items-center justify-center rounded-full text-ink lg:hidden"
