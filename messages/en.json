@@ -529,7 +529,9 @@
     "referStatusRewarded": "+{days}",
     "referStatusPending": "Waiting for their first membership",
     "mustChangeTitle": "Choose your own password",
-    "mustChangeBody": "Before you continue, choose a new password. Your current password is your membership number, or the temporary password the front desk gave you."
+    "mustChangeBody": "Before you continue, choose a new password. Your current password is your membership number, or the temporary password the front desk gave you.",
+    "adminDashboard": "Admin dashboard",
+    "staffDashboard": "Staff dashboard"
   },
   "admin": {
     "title": "Admin",
