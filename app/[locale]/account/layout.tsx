@@ -1,7 +1,9 @@
 import { getTranslations } from "next-intl/server";
-import { LogOut } from "lucide-react";
+import { LayoutDashboard, LogOut } from "lucide-react";
 import { requireUser } from "@/lib/auth/guards";
 import { Card, Container } from "@/components/ui/primitives";
+import { buttonClass } from "@/components/ui/Button";
+import { Link } from "@/lib/i18n/navigation";
 import { signOutAction } from "@/features/auth/actions";
 import { ChangePasswordForm } from "@/features/auth/AuthForms";
 import { AccountTabs } from "./tabs";
@@ -29,12 +31,22 @@ export default async function AccountLayout({ children, params }: { children: Re
               </span>
             </p>
           </div>
-          <form action={signOutAction}>
-            <input type="hidden" name="locale" value={locale} />
-            <button type="submit" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
-              <LogOut className="flip-rtl h-4 w-4" aria-hidden /> {tn("signOut")}
-            </button>
-          </form>
+          <div className="flex flex-wrap items-center gap-5">
+            {/* Staff and admins land here after signing in: one click to their dashboard.
+                Not while a temporary password still has to be replaced. */}
+            {(user.role === "STAFF" || user.role === "ADMIN") && !user.mustChangePassword ? (
+              <Link href="/admin" className={buttonClass("primary", "sm")} data-testid="open-admin">
+                <LayoutDashboard className="h-4 w-4" aria-hidden />
+                {user.role === "ADMIN" ? t("adminDashboard") : t("staffDashboard")}
+              </Link>
+            ) : null}
+            <form action={signOutAction}>
+              <input type="hidden" name="locale" value={locale} />
+              <button type="submit" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+                <LogOut className="flip-rtl h-4 w-4" aria-hidden /> {tn("signOut")}
+              </button>
+            </form>
+          </div>
         </div>
         {user.mustChangePassword ? (
           // A temporary password (first sign-in with the membership number, or one the front
