@@ -539,6 +539,7 @@
       "dashboard": "Dashboard",
       "subscriptions": "Memberships",
       "members": "Members",
+      "trainees": "Trainees",
       "orders": "Orders",
       "products": "Products",
       "plans": "Plans",
@@ -899,7 +900,48 @@
     "onlyTeam": "Admins & staff",
     "bonusIncluded": "incl. {days} bonus",
     "teamConfirm": "This phone number belongs to {name} ({number}). Make this member {role}? They keep their own password.",
-    "teamConfirmYes": "Yes, make them {role}"
+    "teamConfirmYes": "Yes, make them {role}",
+    "trainees": {
+      "title": "Trainees",
+      "body": "Personal-training clients for each coach: who they are, how long their membership has left, and one tap to message them. Memberships ending soonest come first.",
+      "chooseCoach": "Choose a coach",
+      "you": "you",
+      "coachTitle": "{coach}'s trainees",
+      "stats": {
+        "total": "Trainees",
+        "active": "Active membership",
+        "endingSoon": "Ending within 7 days",
+        "inactive": "Not active"
+      },
+      "addLabel": "Trainee's membership number",
+      "addSubmit": "Add trainee",
+      "added": "Added {name} ({number}).",
+      "movedFrom": "Added {name} ({number}). They were with {coach} before.",
+      "empty": "{coach} has no trainees yet. Add one by membership number, or members can choose their coach in their account.",
+      "member": "Trainee",
+      "membership": "Membership",
+      "daysLeft": "Days left",
+      "since": "With coach since",
+      "contact": "Contact",
+      "noMembership": "No membership",
+      "whatsapp": "WhatsApp",
+      "call": "Call",
+      "whatsappHello": "Hi {name}, it's {coach} from GRAMS GYM.",
+      "whatsappRenew": "Hi {name}, it's {coach} from GRAMS GYM. Just a reminder to renew your membership.",
+      "remove": "Remove",
+      "removeConfirm": "Remove this member from the coach's trainees?",
+      "accountNone": "{coach}'s website account isn't linked yet. Enter its membership number (it must be staff or admin), and this page opens on their trainees when they sign in.",
+      "accountLinked": "{coach}'s account: {name} ({number}). This page opens on their trainees when they sign in. To unlink, clear the number and save.",
+      "accountLabel": "Coach's account number",
+      "accountSaved": "Linked to {name} ({number}).",
+      "accountUnlinked": "Unlinked.",
+      "errors": {
+        "invalid": "Check the membership number.",
+        "notFound": "No member with that number.",
+        "protected": "Test and guest accounts can't be used.",
+        "notTeam": "That account isn't staff or admin. Give it the staff role on the Members page first."
+      }
+    }
   },
   "legal": {
     "draft": "DRAFT — this document must be reviewed by a qualified lawyer in Jordan before going live.",

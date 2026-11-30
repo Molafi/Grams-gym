@@ -5,6 +5,8 @@ import type { MediaKey } from "@/config/media";
 export type CoachKey = (typeof site.coaches)[number]["key"];
 
 export const COACH_KEYS = site.coaches.map((c) => c.key) as CoachKey[];
+/** Shown first where a coach has to be preselected. */
+export const FIRST_COACH: CoachKey = site.coaches[0].key;
 
 /** Photo slot (config/media.ts, editable in /admin/media) for each coach. */
 export const COACH_MEDIA: Record<CoachKey, MediaKey> = {
