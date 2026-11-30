@@ -13,6 +13,7 @@ import { AddTraineeForm, CoachAccountForm, RemoveTraineeButton } from "@/feature
 import { formatMemberNumber } from "@/lib/member-number";
 import { COACH_KEYS, FIRST_COACH, isCoachKey } from "@/lib/coaches";
 import { coachKeyFor, getCoachAccounts } from "@/lib/coach-accounts";
+import { isolate } from "@/lib/bidi";
 
 export const dynamic = "force-dynamic";
 
@@ -86,6 +87,22 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
     const text = renew ? t("whatsappRenew", { name: first, coach: coachName }) : t("whatsappHello", { name: first, coach: coachName });
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   };
+  /** WhatsApp (a renewal reminder when the membership ends soon or has ended) and call. */
+  const contact = (phone: string, name: string | null, renew: boolean) => (
+    <div className="flex items-center gap-2">
+      <a
+        href={waLink(phone, name, renew)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-success/40 px-3 py-1 text-xs text-success hover:bg-success/10"
+      >
+        <MessageCircle className="h-3.5 w-3.5" aria-hidden /> {t("whatsapp")}
+      </a>
+      <a href={`tel:${toE164(phone)}`} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-hairline-strong px-3 py-1 text-xs text-muted hover:text-ink">
+        <Phone className="h-3.5 w-3.5" aria-hidden /> {t("call")}
+      </a>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
@@ -129,7 +146,7 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
           <div className="mt-2 border-t border-hairline pt-5">
             <p className="mb-3 text-sm text-muted">
               {linkedNumber
-                ? t("accountLinked", { coach: coachName, name: linkedUser?.name ?? "—", number: formatMemberNumber(linkedNumber) })
+                ? t("accountLinked", { coach: coachName, name: isolate(linkedUser?.name ?? "—"), number: formatMemberNumber(linkedNumber) })
                 : t("accountNone", { coach: coachName })}
             </p>
             <CoachAccountForm key={`${coach}:${linkedNumber ?? ""}`} coach={coach} current={linkedNumber ? formatMemberNumber(linkedNumber) : ""} />
@@ -146,10 +163,10 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
               <thead>
                 <tr>
                   <th>{t("member")}</th>
-                  <th>{t("membership")}</th>
+                  <th className="hidden md:table-cell">{t("membership")}</th>
                   <th>{t("daysLeft")}</th>
-                  <th>{t("since")}</th>
-                  <th>{t("contact")}</th>
+                  <th className="hidden md:table-cell">{t("since")}</th>
+                  <th className="hidden md:table-cell">{t("contact")}</th>
                   <th>
                     <span className="sr-only">{t("remove")}</span>
                   </th>
@@ -166,8 +183,10 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
                           <span className="font-mono text-ember">{formatMemberNumber(u.memberNumber)}</span>
                           {u.phone ? ` · ${u.phone}` : ""}
                         </p>
+                        {/* Phones: the contact column is hidden, so the buttons sit under the name. */}
+                        {phone ? <div className="mt-2 md:hidden">{contact(phone, u.name, soon || !active)}</div> : null}
                       </td>
-                      <td className="whitespace-nowrap">
+                      <td className="hidden whitespace-nowrap md:table-cell">
                         {sub ? <span className={active ? "" : "text-muted"}>{locale === "en" ? sub.plan.nameEn : sub.plan.nameAr}</span> : <span className="text-muted">{t("noMembership")}</span>}
                       </td>
                       <td>
@@ -179,26 +198,8 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
                           "—"
                         )}
                       </td>
-                      <td className="tabular whitespace-nowrap text-muted">{u.ptCoachSetAt ? f.dateTime(u.ptCoachSetAt, { dateStyle: "medium" }) : "—"}</td>
-                      <td>
-                        {phone ? (
-                          <div className="flex items-center gap-2">
-                            <a
-                              href={waLink(phone, u.name, soon || !active)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-full border border-success/40 px-3 py-1 text-xs text-success hover:bg-success/10"
-                            >
-                              <MessageCircle className="h-3.5 w-3.5" aria-hidden /> {t("whatsapp")}
-                            </a>
-                            <a href={`tel:${toE164(phone)}`} className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong px-3 py-1 text-xs text-muted hover:text-ink">
-                              <Phone className="h-3.5 w-3.5" aria-hidden /> {t("call")}
-                            </a>
-                          </div>
-                        ) : (
-                          <span className="text-muted">—</span>
-                        )}
-                      </td>
+                      <td className="tabular hidden whitespace-nowrap text-muted md:table-cell">{u.ptCoachSetAt ? f.dateTime(u.ptCoachSetAt, { dateStyle: "medium" }) : "—"}</td>
+                      <td className="hidden md:table-cell">{phone ? contact(phone, u.name, soon || !active) : <span className="text-muted">—</span>}</td>
                       <td>
                         <RemoveTraineeButton userId={u.id} coach={coach} />
                       </td>

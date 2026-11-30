@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { CoachKey } from "@/lib/coaches";
+import { isolate } from "@/lib/bidi";
 import { assignTrainee, linkCoachAccount, removeTrainee, type TraineeState } from "./coach-actions";
 
 const ERRORS = ["invalid", "notFound", "protected", "notTeam"] as const;
@@ -38,8 +39,8 @@ export function AddTraineeForm({ coach }: { coach: CoachKey }) {
       <p aria-live="polite" className={`w-full text-sm ${state.error ? "text-danger" : "text-success"}`}>
         {state.ok
           ? state.movedFrom
-            ? t("movedFrom", { name: state.name ?? "", number: state.memberNumber ?? "", coach: tco(state.movedFrom) })
-            : t("added", { name: state.name ?? "", number: state.memberNumber ?? "" })
+            ? t("movedFrom", { name: isolate(state.name ?? ""), number: state.memberNumber ?? "", coach: tco(state.movedFrom) })
+            : t("added", { name: isolate(state.name ?? ""), number: state.memberNumber ?? "" })
           : errorText}
       </p>
     </form>
@@ -65,7 +66,7 @@ export function CoachAccountForm({ coach, current }: { coach: CoachKey; current:
         {pending ? tc("loading") : tc("save")}
       </Button>
       <p aria-live="polite" className={`w-full text-sm ${state.error ? "text-danger" : "text-success"}`}>
-        {state.ok ? (state.unlinked ? t("accountUnlinked") : t("accountSaved", { name: state.name ?? "", number: state.memberNumber ?? "" })) : errorText}
+        {state.ok ? (state.unlinked ? t("accountUnlinked") : t("accountSaved", { name: isolate(state.name ?? ""), number: state.memberNumber ?? "" })) : errorText}
       </p>
     </form>
   );
