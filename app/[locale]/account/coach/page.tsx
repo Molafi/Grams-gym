@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
-import { Check, Dumbbell } from "lucide-react";
+import { Check, Dumbbell, MapPin } from "lucide-react";
 import type { PageProps } from "@/lib/metadata";
 import { requireUser } from "@/lib/auth/guards";
 import { db } from "@/lib/db";
@@ -32,12 +32,23 @@ export default async function CoachPage({ params }: PageProps) {
         </h2>
         <p className="mt-2 text-sm text-muted">{t("coachBody")}</p>
         {current ? (
-          <p role="status" className="mt-4 text-sm">
+          <p className="mt-4 text-sm">
             {t("coachCurrent", { name: tco(current) })}
             {user.ptCoachSetAt ? <span className="text-muted"> · {f.dateTime(user.ptCoachSetAt, { dateStyle: "medium" })}</span> : null}
           </p>
         ) : null}
       </Card>
+
+      {current ? (
+        // The next step after choosing: personal training is arranged and paid at the front desk.
+        <div role="status" data-testid="coach-counter" className="flex items-start gap-3 rounded-2xl border border-ember/50 bg-ember/[.08] p-5">
+          <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-ember" aria-hidden />
+          <div>
+            <p className="font-medium">{t("coachCounterTitle")}</p>
+            <p className="mt-1 text-sm text-muted">{t("coachCounter", { name: tco(current) })}</p>
+          </div>
+        </div>
+      ) : null}
 
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {COACH_KEYS.map((key) => {

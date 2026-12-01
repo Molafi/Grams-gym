@@ -14,6 +14,7 @@ import { formatMemberNumber } from "@/lib/member-number";
 import { COACH_KEYS, FIRST_COACH, isCoachKey } from "@/lib/coaches";
 import { coachKeyFor, getCoachAccounts } from "@/lib/coach-accounts";
 import { isolate } from "@/lib/bidi";
+import { Link } from "@/lib/i18n/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -194,7 +195,11 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
                   return (
                     <tr key={u.id}>
                       <td>
-                        <p className="font-medium">{u.name ?? "—"}</p>
+                        <p className="font-medium">
+                          <Link href={`/admin/trainees/${u.id}`} className="hover:text-ember" data-testid="trainee-link">
+                            {u.name ?? "—"}
+                          </Link>
+                        </p>
                         <p className="text-xs text-muted" dir="ltr">
                           <span className="font-mono text-ember">{formatMemberNumber(u.memberNumber)}</span>
                           {u.phone ? ` · ${u.phone}` : ""}
