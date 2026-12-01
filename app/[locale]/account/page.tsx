@@ -8,6 +8,7 @@ import { Badge, Card } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/Button";
 import { describe, getCurrentSubscription } from "@/features/billing/membership";
 import { MembershipSummary } from "@/features/billing/MembershipSummary";
+import { PlacementBanners } from "@/components/banners/PlacementBanners";
 
 export default async function AccountOverviewPage({ params, searchParams }: PageProps) {
   const { locale } = await params;
@@ -25,6 +26,8 @@ export default async function AccountOverviewPage({ params, searchParams }: Page
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      {/* Announcements for members (Admin → Announcements → the account page). */}
+      <PlacementBanners placement="account" locale={locale} contained={false} className="lg:col-span-2" />
       {welcome ? (
         <Card className="border-ember/50 p-7 lg:col-span-2">
           <h2 className="display text-xl">{t("welcomeTitle")}</h2>

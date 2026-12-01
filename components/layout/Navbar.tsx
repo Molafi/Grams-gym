@@ -56,7 +56,7 @@ export function Navbar({ user, products, logoSrc }: { user: NavUser; products: P
         className={`fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-700 ${
           scrolled ? "border-b border-hairline bg-bg/70 backdrop-blur-xl" : "border-b border-transparent"
         }`}
-        style={{ top: "var(--ribbon-h, 0px)" }}
+        style={{ top: "calc(var(--ribbon-h, 0px) + var(--topbar-h, 0px))" }}
       >
         <nav className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-6 px-5 sm:px-8 lg:px-12" aria-label="Main">
           <Link href="/" className="flex shrink-0 items-center" aria-label="GRAMS GYM">
