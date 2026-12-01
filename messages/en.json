@@ -539,6 +539,7 @@
       "dashboard": "Dashboard",
       "subscriptions": "Memberships",
       "members": "Members",
+      "broadcast": "WhatsApp",
       "trainees": "Trainees",
       "myTrainees": "My trainees",
       "orders": "Orders",
@@ -947,6 +948,49 @@
         "notTeam": "That account isn't a coach or admin. Give it the STAFF (coach) role on the Members page first.",
         "notLinked": "Your account isn't linked to a coach yet. Ask an admin to link it."
       }
+    },
+    "broadcast": {
+      "title": "WhatsApp messages",
+      "body": "Send your members a WhatsApp message (their membership number, a renewal reminder, or anything) from your own WhatsApp, one at a time with a gap between each, so your number doesn't get banned.",
+      "audienceTitle": "Who to message",
+      "audienceBody": "Pick a group, then Load. Only member accounts with a phone number show up (no demo, test or coach accounts).",
+      "audience": "Group",
+      "audiences": {
+        "noPassword": "Members who haven't signed in yet (best for the login message)",
+        "all": "All members",
+        "active": "Active membership",
+        "expiring": "Ending within 7 days",
+        "expired": "Membership expired"
+      },
+      "load": "Load",
+      "loaded": "{count} members ready to message.",
+      "noPhone": "{count} with no phone number (can't be reached)",
+      "empty": "No members in this group.",
+      "messageTitle": "Message",
+      "presetNames": {
+        "login": "Login details",
+        "renew": "Renewal reminder",
+        "custom": "Custom"
+      },
+      "presets": {
+        "login": "Hi {firstName} 👋\nYour GRAMS GYM membership number: {number}\nSign in at {site} — the first time your password is the same number, then you choose your own.",
+        "renew": "Hi {firstName} 👋\nYour GRAMS GYM membership ends in {daysLeft} days. Renew at {site} or at the front desk. See you at the gym! 💪",
+        "custom": ""
+      },
+      "placeholders": "You can use: {number} membership number · {name} name · {firstName} first name · {daysLeft} days left · {site} website link.",
+      "cooldown": "Gap between messages (seconds)",
+      "cooldownHint": "At least {min} seconds. A longer gap lowers the ban risk.",
+      "banNote": "WhatsApp may ban numbers that send many messages quickly or message people who never messaged them. Send in batches, and keep each message personal and useful. This tool opens one chat at a time and waits your chosen gap — but it can't guarantee you won't be banned.",
+      "sendTitle": "Send — one at a time",
+      "progress": "{done} of {total}",
+      "openWhatsapp": "Open WhatsApp & send",
+      "waiting": "Wait {s}s…",
+      "next": "Next",
+      "skip": "Skip",
+      "sendHint": "Click “Open WhatsApp & send”, press send inside WhatsApp, then come back. “Next” unlocks after the gap.",
+      "restart": "Start over",
+      "allDone": "Went through {count} members. 🎉",
+      "passwordNote": "Note: passwords can't be sent, because they're stored hashed and can't be read back. The “login details” message sends the membership number and explains the first-time password is the same number — which is all that members who haven't signed in yet need."
     }
   },
   "legal": {
