@@ -22,7 +22,7 @@ export default async function AdminSubscriptionsPage({ params, searchParams }: P
   const { locale } = await params;
   setRequestLocale(locale);
   // Each admin page checks the role itself; the layout check alone is not an auth boundary.
-  const me = await requireRole(locale, "STAFF", `/${locale}/admin/subscriptions`);
+  const me = await requireRole(locale, "ADMIN", `/${locale}/admin/subscriptions`);
   const sp = await searchParams;
   const t = await getTranslations({ locale, namespace: "admin" });
   const tb = await getTranslations({ locale, namespace: "billing" });

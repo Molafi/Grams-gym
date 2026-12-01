@@ -20,7 +20,7 @@ const toCsv = (rows: unknown[][]) => "\uFEFF" + rows.map((r) => r.map(cell).join
 export async function GET(req: Request) {
   let actor: Awaited<ReturnType<typeof assertRole>>;
   try {
-    actor = await assertRole("STAFF");
+    actor = await assertRole("ADMIN");
   } catch (e) {
     if (e instanceof AuthError) return new Response("Forbidden", { status: e.code === "UNAUTHENTICATED" ? 401 : 403 });
     throw e;

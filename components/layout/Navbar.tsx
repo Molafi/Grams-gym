@@ -114,7 +114,7 @@ export function Navbar({ user, products, logoSrc }: { user: NavUser; products: P
             </Link>
             {user ? (
               <Link
-                href={user.role === "MEMBER" ? "/account" : "/admin"}
+                href={user.role === "MEMBER" ? "/account" : user.role === "STAFF" ? "/admin/trainees" : "/admin"}
                 className="flex h-10 w-10 items-center justify-center rounded-full text-muted transition-colors hover:text-ink"
                 aria-label={user.role === "MEMBER" ? t("account") : t("admin")}
               >

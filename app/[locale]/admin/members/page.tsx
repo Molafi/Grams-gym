@@ -22,7 +22,7 @@ export default async function AdminMembersPage({ params, searchParams }: PagePro
   const { locale } = await params;
   setRequestLocale(locale);
   // Each admin page checks the role itself; the layout check alone is not an auth boundary.
-  const me = await requireRole(locale, "STAFF", `/${locale}/admin/members`);
+  const me = await requireRole(locale, "ADMIN", `/${locale}/admin/members`);
   const sp = await searchParams;
   const q = firstParam(sp.q)?.trim() ?? "";
   const teamOnly = firstParam(sp.team) === "1";

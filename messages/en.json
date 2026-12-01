@@ -531,7 +531,7 @@
     "mustChangeTitle": "Choose your own password",
     "mustChangeBody": "Before you continue, choose a new password. Your current password is your membership number, or the temporary password the front desk gave you.",
     "adminDashboard": "Admin dashboard",
-    "staffDashboard": "Staff dashboard"
+    "myTrainees": "My trainees"
   },
   "admin": {
     "title": "Admin",
@@ -540,6 +540,7 @@
       "subscriptions": "Memberships",
       "members": "Members",
       "trainees": "Trainees",
+      "myTrainees": "My trainees",
       "orders": "Orders",
       "products": "Products",
       "plans": "Plans",
@@ -878,11 +879,11 @@
       "female": "Female"
     },
     "teamTitle": "Admins & staff",
-    "teamBody": "Add another admin (full access) or front-desk staff (memberships, check-in, orders). They get a membership number and a temporary password to change on first sign-in. If the phone already belongs to a member, that member gets the role instead.",
+    "teamBody": "Add another admin (full access) or a coach (sees, adds and follows up only their own trainees). They get a membership number and a temporary password to change on first sign-in. If the phone already belongs to a member, that member gets the role instead. Then link the coach to their account on the Trainees page.",
     "teamSubmit": "Add to team",
     "teamPromoted": "{name} ({number}) now has this role and signs in with their usual password.",
     "roleAdmin": "Admin",
-    "roleStaff": "Staff",
+    "roleStaff": "Coach",
     "teamErrors": {
       "invalid": "Please check the name and phone number.",
       "self": "That's your own account.",
@@ -904,6 +905,9 @@
     "trainees": {
       "title": "Trainees",
       "body": "Personal-training clients for each coach: who they are, how long their membership has left, and one tap to message them. Memberships ending soonest come first.",
+      "myTitle": "My trainees",
+      "myBody": "Your personal-training clients: how long their membership has left, and one tap to message them. Memberships ending soonest come first. Add a trainee by membership number.",
+      "notLinked": "Your account isn't linked to a coach yet. Ask an admin to link it on the Trainees page, and your trainees will show here.",
       "chooseCoach": "Choose a coach",
       "you": "you",
       "coachTitle": "{coach}'s trainees",
@@ -917,6 +921,7 @@
       "addSubmit": "Add trainee",
       "added": "Added {name} ({number}).",
       "movedFrom": "Added {name} ({number}). They were with {coach} before.",
+      "otherCoach": "{name} ({number}) is with {coach}. Only an admin can move them.",
       "empty": "{coach} has no trainees yet. Add one by membership number, or members can choose their coach in their account.",
       "member": "Trainee",
       "membership": "Membership",
@@ -930,7 +935,7 @@
       "whatsappRenew": "Hi {name}, it's {coach} from GRAMS GYM. Just a reminder to renew your membership.",
       "remove": "Remove",
       "removeConfirm": "Remove this member from the coach's trainees?",
-      "accountNone": "{coach}'s website account isn't linked yet. Enter its membership number (it must be staff or admin), and this page opens on their trainees when they sign in.",
+      "accountNone": "{coach}'s website account isn't linked yet. Enter its membership number (its role must be STAFF or ADMIN). When they sign in, they see only their own trainees.",
       "accountLinked": "{coach}'s account: {name} ({number}). This page opens on their trainees when they sign in. To unlink, clear the number and save.",
       "accountLabel": "Coach's account number",
       "accountSaved": "Linked to {name} ({number}).",
@@ -939,7 +944,8 @@
         "invalid": "Check the membership number.",
         "notFound": "No member with that number.",
         "protected": "Test and guest accounts can't be used.",
-        "notTeam": "That account isn't staff or admin. Give it the staff role on the Members page first."
+        "notTeam": "That account isn't a coach or admin. Give it the STAFF (coach) role on the Members page first.",
+        "notLinked": "Your account isn't linked to a coach yet. Ask an admin to link it."
       }
     }
   },
