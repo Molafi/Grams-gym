@@ -163,6 +163,8 @@ model User {
   referredBy    User?          @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
   referrals     User[]         @relation("Referrals")
   testimonial   Testimonial?
+  appointments  Appointment[]
+  traineeNotes  TraineeNote[]
 
   @@index([role])
   @@index([createdAt])
@@ -293,6 +295,52 @@ model CheckIn {
   user         User?         @relation("CheckInMember", fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
+}
+
+// ─── Coaches: calendar and trainee notes (admin → Calendar / Trainees) ──────
+
+enum AppointmentStatus {
+  scheduled
+  done
+  cancelled
+  no_show
+}
+
+/// An entry in a coach's calendar. `coach` is a coach key (config/site.ts → coaches), like
+/// User.ptCoach. The trainee is optional: a class or a blocked hour has only a title.
+model Appointment {
+  id          String            @id @default(cuid())
+  coach       String
+  userId      String?
+  startsAt    DateTime
+  endsAt      DateTime
+  title       String?
+  note        String?
+  status      AppointmentStatus @default(scheduled)
+  /// Who booked it (plain id, like CheckIn.staffId; the audit log has the details).
+  createdById String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([coach, startsAt])
+  @@index([userId, startsAt])
+}
+
+/// A private note about a trainee: seen by admins and by the trainee's current coach, never by
+/// the member. Stays with the trainee if they move to another coach.
+model TraineeNote {
+  id        String   @id @default(cuid())
+  userId    String
+  body      String
+  /// Who wrote it (plain id; shown by name).
+  authorId  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 // ─── Shop ───────────────────────────────────────────────────────────────────
