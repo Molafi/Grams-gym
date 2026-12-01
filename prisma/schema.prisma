@@ -107,6 +107,17 @@ enum BannerPlacement {
   home_inline
   packages
   shop
+  /// A pop-up window (position, size, pages and how often: Banner.style / Banner.pages).
+  popup
+  /// The member's account page.
+  account
+}
+
+/// Who sees a banner. "members" = signed in with an active membership.
+enum BannerAudience {
+  everyone
+  members
+  non_members
 }
 
 // ─── Users & Auth.js ────────────────────────────────────────────────────────
@@ -606,6 +617,11 @@ model Banner {
   dismissible     Boolean         @default(true)
   sortOrder       Int             @default(0)
   clicks          Int             @default(0)
+  audience        BannerAudience  @default(everyone)
+  /// Pop-ups: page keys where it may open (lib/banners.ts BANNER_PAGES). Empty = every page.
+  pages           String[]        @default([])
+  /// Look and pop-up behaviour (lib/banners.ts BannerStyle, checked by zod). Null = the defaults.
+  style           Json?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
