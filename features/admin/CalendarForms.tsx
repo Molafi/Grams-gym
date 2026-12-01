@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CalendarPlus, StickyNote } from "lucide-react";
+import { CalendarPlus, StickyNote, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import type { CoachKey } from "@/lib/coaches";
 import { addTraineeNote, createAppointment, deleteAppointment, deleteTraineeNote, setAppointmentStatus, type AppointmentState, type NoteState } from "./calendar-actions";
@@ -91,9 +91,10 @@ export function AppointmentControls({ id, status }: { id: string; status: (typeo
   const t = useTranslations("admin.calendar");
   const locale = useLocale();
   const statusForm = useRef<HTMLFormElement>(null);
+  // Fits a narrow day column (7 across): the menu takes the free width, delete is an icon.
   return (
-    <div className="mt-2 flex items-center gap-2">
-      <form ref={statusForm} action={setAppointmentStatus}>
+    <div className="mt-2 flex min-w-0 items-center gap-1.5">
+      <form ref={statusForm} action={setAppointmentStatus} className="min-w-0 flex-1">
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="locale" value={locale} />
         <select
@@ -101,7 +102,7 @@ export function AppointmentControls({ id, status }: { id: string; status: (typeo
           defaultValue={status}
           aria-label={t("changeStatus")}
           onChange={() => statusForm.current?.requestSubmit()}
-          className="rounded-lg border border-hairline bg-transparent px-2 py-1 text-xs text-muted"
+          className="w-full min-w-0 rounded-lg border border-hairline bg-transparent px-1.5 py-1 text-xs text-muted"
         >
           {STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -112,14 +113,15 @@ export function AppointmentControls({ id, status }: { id: string; status: (typeo
       </form>
       <form
         action={deleteAppointment}
+        className="shrink-0"
         onSubmit={(e) => {
           if (!confirm(t("deleteConfirm"))) e.preventDefault();
         }}
       >
         <input type="hidden" name="id" value={id} />
         <input type="hidden" name="locale" value={locale} />
-        <button type="submit" className="text-xs text-muted hover:text-danger">
-          {t("delete")}
+        <button type="submit" aria-label={t("delete")} title={t("delete")} className="rounded-md p-1 text-muted hover:bg-danger/10 hover:text-danger">
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
         </button>
       </form>
     </div>

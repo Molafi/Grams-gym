@@ -149,7 +149,7 @@ export default async function CalendarPage({ params, searchParams }: PageProps) 
           const items = byDay.get(d) ?? [];
           const isToday = d === today;
           return (
-            <section key={d} data-testid={`calendar-day-${d}`} className={`card min-h-40 p-3 ${isToday ? "ring-1 ring-ember" : ""}`} aria-label={dayLabel(d, { weekday: "long", day: "numeric", month: "long" })}>
+            <section key={d} data-testid={`calendar-day-${d}`} className={`card min-h-40 min-w-0 p-3 ${isToday ? "ring-1 ring-ember" : ""}`} aria-label={dayLabel(d, { weekday: "long", day: "numeric", month: "long" })}>
               <header className="mb-3 flex items-baseline justify-between gap-2">
                 <p className={`text-xs ${isToday ? "text-ember" : "text-muted"}`}>
                   {dayLabel(d, { weekday: "long" })}
@@ -166,7 +166,7 @@ export default async function CalendarPage({ params, searchParams }: PageProps) 
                       <p className="tabular text-xs text-ember" dir="ltr">
                         {ammanTime(a.startsAt)}–{ammanTime(a.endsAt)}
                       </p>
-                      <p className="mt-0.5 text-sm font-medium leading-snug">
+                      <p className="mt-0.5 break-words text-sm font-medium leading-snug">
                         {a.user ? (
                           <Link href={`/admin/trainees/${a.user.id}`} className="hover:text-ember">
                             {a.user.name ?? formatMemberNumber(a.user.memberNumber)}
@@ -176,7 +176,7 @@ export default async function CalendarPage({ params, searchParams }: PageProps) 
                         )}
                       </p>
                       {a.user && a.title ? <p className="text-xs">{a.title}</p> : null}
-                      {a.note ? <p className="mt-0.5 text-xs text-muted">{a.note}</p> : null}
+                      {a.note ? <p className="mt-0.5 break-words text-xs text-muted">{a.note}</p> : null}
                       <AppointmentControls id={a.id} status={a.status} />
                     </li>
                   ))}
