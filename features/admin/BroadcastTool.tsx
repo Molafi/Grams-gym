@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { MessageCircle, Play, RotateCcw, Users } from "lucide-react";
+import { MessageCircle, RotateCcw, Users } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/primitives";
 import { formatMemberNumber } from "@/lib/member-number";
@@ -47,25 +47,30 @@ export function BroadcastTool() {
   const done = result !== null && index >= recipients.length;
   const progressKey = result ? `gg-broadcast:${result.audience}` : "";
 
-  // Resume where this audience left off (survives a refresh).
-  useEffect(() => {
-    if (!result) return;
-    const saved = Number(localStorage.getItem(progressKey) ?? 0);
-    setIndex(Number.isFinite(saved) && saved > 0 && saved <= result.recipients.length ? saved : 0);
-    setSent(new Set());
-    setLeft(0);
-  }, [result, progressKey]);
-
+  // Remember where this audience left off (survives a refresh); written outside render.
   useEffect(() => {
     if (progressKey) localStorage.setItem(progressKey, String(index));
   }, [index, progressKey]);
 
-  useEffect(() => () => void (timer.current && clearInterval(timer.current)), []);
+  function stopTimer() {
+    if (timer.current) {
+      clearInterval(timer.current);
+      timer.current = null;
+    }
+  }
+  useEffect(() => stopTimer, []);
 
   async function load() {
     setLoading(true);
     try {
-      setResult(await broadcastRecipients(audience));
+      const r = await broadcastRecipients(audience);
+      // Resume at the saved position for this audience (set here, not in an effect).
+      const saved = Number(localStorage.getItem(`gg-broadcast:${r.audience}`) ?? 0);
+      stopTimer();
+      setLeft(0);
+      setSent(new Set());
+      setIndex(Number.isFinite(saved) && saved > 0 && saved <= r.recipients.length ? saved : 0);
+      setResult(r);
     } finally {
       setLoading(false);
     }
@@ -84,24 +89,24 @@ export function BroadcastTool() {
   function opened() {
     if (!current) return;
     setSent((s) => new Set(s).add(current.number));
-    if (timer.current) clearInterval(timer.current);
+    stopTimer();
     setLeft(cooldown);
     timer.current = setInterval(() => {
       setLeft((v) => {
-        if (v <= 1 && timer.current) clearInterval(timer.current);
+        if (v <= 1) stopTimer();
         return Math.max(0, v - 1);
       });
     }, 1000);
   }
 
   function next() {
-    if (timer.current) clearInterval(timer.current);
+    stopTimer();
     setLeft(0);
     setIndex((i) => i + 1);
   }
 
   function restart() {
-    if (timer.current) clearInterval(timer.current);
+    stopTimer();
     setLeft(0);
     setSent(new Set());
     setIndex(0);
