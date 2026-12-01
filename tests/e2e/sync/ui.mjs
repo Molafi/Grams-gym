@@ -51,12 +51,12 @@ try {
   eq("can't be made admin before choosing a password", await promote(), 0);
 
   await page.goto(`${base}/en/signin`);
-  await page.getByText("First time here? Your password is your membership number.").waitFor();
+  await page.getByText("First time here? Your password is your membership number.").first().waitFor();
   check("sign-in page explains the first password", true);
 
   await signIn("03664", "03664");
   await page.waitForURL(/\/en\/account/);
-  await page.getByText("Choose your own password").waitFor();
+  await page.getByText("Choose your own password").first().waitFor();
   check("first sign-in with the membership number asks for a new password", true);
   eq("number shown without GG-", (await page.getByTestId("member-number").textContent())?.trim(), "03664");
   await shot("1-first-sign-in");
@@ -77,7 +77,7 @@ try {
 
   await signOut();
   await signIn("03664", "03664");
-  await page.getByText("That membership number and password don't match.").waitFor();
+  await page.getByText("That membership number and password don't match.").first().waitFor();
   check("the membership number no longer works as the password", true);
   await signIn("03664", NEW_PASSWORD);
   await page.waitForURL(/\/en\/account/);
@@ -85,17 +85,17 @@ try {
 
   eq("made admin once the password is chosen", await promote(), 1);
   await page.goto(`${base}/en/admin`);
-  await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+  await page.getByRole("heading", { name: "Dashboard" }).first().waitFor();
   const kpi = (await page.locator('a[href$="/admin/subscriptions?status=activeOnly"] p').last().textContent())?.trim();
   eq("dashboard active members (more than 1000 memberships)", Number(kpi), await expectedActive());
   await shot("3-dashboard");
 
   await page.goto(`${base}/en/admin/members`);
-  await page.getByRole("heading", { name: "Admins & staff" }).waitFor();
+  await page.getByRole("heading", { name: "Admins & staff" }).first().waitFor();
   check("admin sees the team form and can change roles", (await page.locator('select[name="role"]').count()) > 0);
 
   await page.goto(`${base}/en/admin/import`);
-  await page.getByText("Sync with the gym program").waitFor();
+  await page.getByText("Sync with the gym program").first().waitFor();
   const card = Number((await page.getByTestId("sync-active-now").textContent())?.trim());
   const imported = (
     await db.subscription.findMany({
@@ -106,7 +106,7 @@ try {
   ).length;
   eq("sync card: active right now", card, imported);
   await page.getByRole("button", { name: "Update members now" }).click();
-  await page.getByText(/^Done:/).waitFor();
+  await page.getByText(/^Done:/).first().waitFor();
   check("Update members now works", true);
   await shot("4-import-sync");
 
