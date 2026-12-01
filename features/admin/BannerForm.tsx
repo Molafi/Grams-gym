@@ -295,7 +295,8 @@ export function BannerForm({ initial }: { initial: BannerFormData }) {
         </Card>
 
         {isPopup ? (
-          <Card className="space-y-5 p-6" data-testid="popup-settings">
+          <div data-testid="popup-settings">
+          <Card className="space-y-5 p-6">
             <h2 className="display text-xl">{t("popupTitle")}</h2>
             <div>
               <span className="mb-2 block text-xs text-muted">{t("fields.position")}</span>
@@ -335,6 +336,7 @@ export function BannerForm({ initial }: { initial: BannerFormData }) {
               <p className="mt-2 text-xs text-muted">{d.pages.length === 0 ? t("allPages") : t("somePages", { count: d.pages.length })}</p>
             </div>
           </Card>
+          </div>
         ) : (
           <>
             {(["position", "size", "frequency"] as const).map((k) => (
