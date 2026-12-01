@@ -8,6 +8,7 @@ import { toPlanCard } from "@/features/billing/plan-data";
 import { describe, getActivePlans, getAddons, getCurrentSubscription } from "@/features/billing/membership";
 import { readOrNull } from "@/lib/db-status";
 import { Unavailable } from "@/components/ui/Unavailable";
+import { PlacementBanners } from "@/components/banners/PlacementBanners";
 
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
@@ -48,6 +49,8 @@ export default async function PackagesPage({ params, searchParams }: PageProps) 
           <SectionHeading as="h1" eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} className="mx-auto text-center [&_.eyebrow]:justify-center [&_p]:mx-auto" />
         </Container>
       </section>
+
+      <PlacementBanners placement="packages" locale={locale} className="mx-auto mb-12 max-w-4xl" />
 
       {resumePlan ? (
         <Container className="mb-12">

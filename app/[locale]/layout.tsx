@@ -17,6 +17,8 @@ import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { SceneProvider } from "@/components/3d/SceneProvider";
 import { Toaster } from "@/components/ui/Toaster";
 import { CartSync } from "@/features/shop/CartSync";
+import { bannersFor } from "@/features/banners/queries";
+import { PopupHost, TopBar } from "@/components/banners/SiteBanners";
 import { localBusinessJsonLd } from "@/lib/seo";
 import { getMedia } from "@/lib/media";
 import { getBusiness } from "@/lib/business";
@@ -91,12 +93,18 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const tc = await getTranslations({ locale, namespace: "contact" });
   const media = await getMedia();
   const biz = await getBusiness();
+  // Announcements: the strip above the header (one) and pop-ups (PopupHost picks per page).
+  const [[topBar], popups] = await Promise.all([bannersFor("top_bar", locale, { limit: 1 }), bannersFor("popup", locale, { limit: 10 })]);
+  const bodyVars = {
+    ...(testAccountsEnabled ? { "--ribbon-h": "28px" } : {}),
+    ...(topBar ? { "--topbar-h": "44px" } : {}),
+  } as React.CSSProperties;
 
   return (
     <html lang={locale} dir={dirFor(locale)} className={fontVariables} suppressHydrationWarning>
       <body
         className="bg-bg text-ink"
-        style={testAccountsEnabled ? ({ "--ribbon-h": "28px" } as React.CSSProperties) : undefined}
+        style={Object.keys(bodyVars).length ? bodyVars : undefined}
       >
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(locale, biz)).replace(/</g, "\\u003c") }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ember focus:px-4 focus:py-2 focus:text-[#130800]">
@@ -105,13 +113,15 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <NextIntlClientProvider>
           <SceneProvider>
             {testAccountsEnabled ? <TestModeRibbon label={t("ribbon")} /> : null}
+            {topBar ? <TopBar view={topBar} closeLabel={ta("close")} /> : null}
             <Navbar user={user ? { name: user.name, role: user.role } : null} products={products} logoSrc={media.logo.src} />
-            <main id="main" className="relative" style={{ paddingTop: "var(--ribbon-h, 0px)" }}>
+            <main id="main" className="relative" style={{ paddingTop: "calc(var(--ribbon-h, 0px) + var(--topbar-h, 0px))" }}>
               {children}
             </main>
             <Footer locale={locale} />
             <WhatsAppButton locale={locale} label={tc("whatsapp")} />
             <CartSync userId={user?.id ?? null} />
+            {popups.length ? <PopupHost popups={popups} closeLabel={ta("close")} /> : null}
             <SmoothScroll />
             <Cursor />
             <Toaster />

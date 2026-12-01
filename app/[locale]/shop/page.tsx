@@ -10,6 +10,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Link } from "@/lib/i18n/navigation";
 import { readOrNull } from "@/lib/db-status";
 import { Unavailable } from "@/components/ui/Unavailable";
+import { PlacementBanners } from "@/components/banners/PlacementBanners";
 
 export async function generateMetadata({ params }: PageProps) {
   const { locale } = await params;
@@ -58,6 +59,8 @@ export default async function ShopPage({ params, searchParams }: PageProps) {
           <SectionHeading as="h1" eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} />
         </Container>
       </section>
+
+      <PlacementBanners placement="shop" locale={locale} className="mb-10" />
 
       <section className="pb-24">
         <Container>

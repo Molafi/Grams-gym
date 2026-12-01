@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Boxes, CalendarDays, ClipboardList, CreditCard, Dumbbell, FileText, ImageIcon, LayoutDashboard, Logs, MessageCircle, QrCode, ScrollText, Tags, Upload, Users } from "lucide-react";
+import { Boxes, CalendarDays, ClipboardList, CreditCard, Dumbbell, FileText, ImageIcon, LayoutDashboard, Logs, Megaphone, MessageCircle, QrCode, ScrollText, Tags, Upload, Users } from "lucide-react";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 
 /**
@@ -13,6 +13,7 @@ const ITEMS = [
   { key: "subscriptions", href: "/admin/subscriptions", Icon: CreditCard, min: "ADMIN" },
   { key: "members", href: "/admin/members", Icon: Users, min: "ADMIN" },
   { key: "broadcast", href: "/admin/broadcast", Icon: MessageCircle, min: "ADMIN" },
+  { key: "banners", href: "/admin/banners", Icon: Megaphone, min: "ADMIN" },
   { key: "trainees", href: "/admin/trainees", Icon: Dumbbell, min: "STAFF" },
   { key: "calendar", href: "/admin/calendar", Icon: CalendarDays, min: "STAFF" },
   { key: "checkin", href: "/admin/checkin", Icon: QrCode, min: "ADMIN" },

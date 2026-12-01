@@ -542,6 +542,7 @@
       "subscriptions": "Memberships",
       "members": "Members",
       "broadcast": "WhatsApp",
+      "banners": "Announcements",
       "trainees": "Trainees",
       "myTrainees": "My trainees",
       "calendar": "Calendar",
@@ -1059,6 +1060,138 @@
       "restart": "Start over",
       "allDone": "Went through {count} members. 🎉",
       "passwordNote": "Note: passwords can't be sent, because they're stored hashed and can't be read back. The “login details” message sends the membership number and explains the first-time password is the same number — which is all that members who haven't signed in yet need."
+    },
+    "banners": {
+      "title": "Announcements & ads",
+      "body": "Announcements on the home page, a strip at the top of every page, pop-up windows, and announcements for members on their account page. For each one you choose where it shows, how it looks, who sees it, and when it starts and ends.",
+      "new": "New announcement",
+      "newTitle": "New announcement",
+      "editTitle": "Edit announcement",
+      "back": "All announcements",
+      "empty": "No announcements yet. Click “New announcement”.",
+      "saved": "Saved. The change is on the site now.",
+      "needsUpdate": "Announcements need a database update first (the SQL file from the latest update). Nothing shows or saves until then.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this announcement for good?",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "clicks": "{count, plural, =0 {No clicks} one {1 click} other {# clicks}}",
+      "from": "from {date}",
+      "until": "until {date}",
+      "status": {
+        "live": "Showing now",
+        "scheduled": "Scheduled",
+        "ended": "Ended",
+        "off": "Off"
+      },
+      "placements": {
+        "top_bar": "Strip at the top of every page",
+        "home_hero": "Home page — under the main picture",
+        "home_inline": "Home page — after the memberships",
+        "packages": "Memberships page",
+        "shop": "Store",
+        "popup": "Pop-up window",
+        "account": "Member's account page"
+      },
+      "audiences": {
+        "everyone": "Everyone",
+        "members": "Members only (active membership)",
+        "non_members": "Non-members (visitors and expired members)"
+      },
+      "whereTitle": "Where and for whom",
+      "textTitle": "Text",
+      "textHint": "The title is needed in both languages; the text and button are optional but need both languages, and a button needs a link.",
+      "imageTitle": "Image",
+      "lookTitle": "Look",
+      "popupTitle": "Pop-up window",
+      "whenTitle": "When",
+      "upload": "Upload image",
+      "uploading": "Uploading…",
+      "removeImage": "Remove",
+      "lowContrast": "The text may be hard to read on this background.",
+      "allPages": "Shows on every page (except sign-in, checkout and the admin area).",
+      "somePages": "{count, plural, one {Shows on 1 page} other {Shows on # pages}}",
+      "previewTitleLabel": "Preview",
+      "previewTitle": "Announcement title",
+      "previewHint": "This is how it looks on the site.",
+      "save": "Save",
+      "fields": {
+        "audience": "Who sees it",
+        "titleAr": "Title (Arabic)",
+        "titleEn": "Title (English)",
+        "bodyAr": "Text (Arabic, optional)",
+        "bodyEn": "Text (English, optional)",
+        "ctaLabelAr": "Button text (Arabic, optional)",
+        "ctaLabelEn": "Button text (English, optional)",
+        "linkUrl": "Button link (a page like /packages, or an https:// address)",
+        "image": "Image (optional)",
+        "imageMobile": "Phone image (optional, square works best)",
+        "theme": "Colours",
+        "bg": "Background",
+        "fg": "Text",
+        "shape": "Corners",
+        "imageLayout": "Image placement",
+        "position": "Position on screen",
+        "size": "Size",
+        "frequency": "How often",
+        "delay": "Opens after (seconds)",
+        "pages": "On which pages",
+        "startsAt": "From (Amman time, optional)",
+        "endsAt": "Until (optional)",
+        "active": "On",
+        "dismissible": "Visitors can close it",
+        "sortOrder": "Order (lower first)"
+      },
+      "themes": {
+        "ember": "Orange",
+        "dark": "Dark",
+        "light": "Light",
+        "custom": "Custom colours"
+      },
+      "shapes": {
+        "rounded": "Rounded",
+        "square": "Sharp",
+        "pill": "Extra round"
+      },
+      "imageLayouts": {
+        "top": "Above the text",
+        "side": "Beside the text",
+        "poster": "Image only"
+      },
+      "positions": {
+        "center": "Middle of the screen",
+        "bottom_end": "Bottom corner",
+        "bottom_start": "Other bottom corner",
+        "top": "Bar at the top",
+        "bottom": "Bar at the bottom"
+      },
+      "sizes": {
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      },
+      "frequencies": {
+        "once": "Once per visitor",
+        "daily": "Once a day",
+        "session": "Every visit"
+      },
+      "pageNames": {
+        "home": "Home",
+        "packages": "Memberships",
+        "shop": "Store",
+        "facilities": "Facilities",
+        "services": "Services",
+        "about": "Our story",
+        "contact": "Contact",
+        "account": "Member's account"
+      },
+      "errors": {
+        "invalid": "Check the fields marked in red.",
+        "notFound": "This announcement was deleted.",
+        "upload": "The image couldn't be uploaded (JPG, PNG, WebP or AVIF, up to 4 MB).",
+        "posterImage": "“Image only” needs an image."
+      }
     }
   },
   "legal": {
