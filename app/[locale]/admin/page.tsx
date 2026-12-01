@@ -7,7 +7,8 @@ import { Badge, Card } from "@/components/ui/primitives";
 import { DaysLeft } from "@/components/admin/DaysLeft";
 import { Link } from "@/lib/i18n/navigation";
 import { dashboardStats } from "@/features/admin/queries";
-import { requireRole } from "@/lib/auth/guards";
+import { hasRole, requireRole } from "@/lib/auth/guards";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,9 @@ export default async function AdminDashboard({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
   // Each admin page checks the role itself; the layout check alone is not an auth boundary.
-  await requireRole(locale, "STAFF", `/${locale}/admin`);
+  const me = await requireRole(locale, "STAFF", `/${locale}/admin`);
+  // Coaches (STAFF) only have their own trainees; the dashboard numbers are for admins.
+  if (!hasRole(me, "ADMIN")) redirect(`/${locale}/admin/trainees`);
   const t = await getTranslations({ locale, namespace: "admin" });
   const to = await getTranslations({ locale, namespace: "order" });
   const f = await getFormatter({ locale });

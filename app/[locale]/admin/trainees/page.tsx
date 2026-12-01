@@ -31,11 +31,25 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
   const sp = await searchParams;
   const accounts = await getCoachAccounts();
   const mine = coachKeyFor(me.memberNumber, accounts);
-  const requested = firstParam(sp.coach);
-  const coach = isCoachKey(requested) ? requested : (mine ?? FIRST_COACH);
   const isAdmin = hasRole(me, "ADMIN");
-
   const t = await getTranslations({ locale, namespace: "admin.trainees" });
+
+  // Coaches (STAFF) see only their own list; admins can open every coach's.
+  if (!isAdmin && !mine) {
+    return (
+      <div className="space-y-8">
+        <h1 className="display text-4xl">{t("myTitle")}</h1>
+        <Card className="max-w-2xl p-6">
+          <p className="text-sm text-muted" data-testid="trainees-not-linked">
+            {t("notLinked")}
+          </p>
+        </Card>
+      </div>
+    );
+  }
+  const requested = firstParam(sp.coach);
+  const coach = !isAdmin && mine ? mine : isCoachKey(requested) ? requested : (mine ?? FIRST_COACH);
+
   const tb = await getTranslations({ locale, namespace: "billing.status" });
   const tco = await getTranslations({ locale, namespace: "coaches" });
   const f = await getFormatter({ locale });
@@ -107,23 +121,25 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="display text-4xl">{t("title")}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted">{t("body")}</p>
+        <h1 className="display text-4xl">{isAdmin ? t("title") : t("myTitle")}</h1>
+        <p className="mt-2 max-w-2xl text-sm text-muted">{isAdmin ? t("body") : t("myBody")}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label={t("chooseCoach")}>
-        {COACH_KEYS.map((k) => (
-          <a
-            key={k}
-            href={`?coach=${k}`}
-            aria-current={k === coach ? "true" : undefined}
-            className={`rounded-full border px-4 py-1.5 ${k === coach ? "border-ember text-ink" : "border-hairline text-muted hover:text-ink"}`}
-          >
-            {tco(k)}
-            {k === mine ? <span className="ms-1.5 text-ember">· {t("you")}</span> : null}
-          </a>
-        ))}
-      </div>
+      {isAdmin ? (
+        <div className="flex flex-wrap gap-2 text-sm" role="group" aria-label={t("chooseCoach")} data-testid="coach-tabs">
+          {COACH_KEYS.map((k) => (
+            <a
+              key={k}
+              href={`?coach=${k}`}
+              aria-current={k === coach ? "true" : undefined}
+              className={`rounded-full border px-4 py-1.5 ${k === coach ? "border-ember text-ink" : "border-hairline text-muted hover:text-ink"}`}
+            >
+              {tco(k)}
+              {k === mine ? <span className="ms-1.5 text-ember">· {t("you")}</span> : null}
+            </a>
+          ))}
+        </div>
+      ) : null}
 
       <Card className="p-6">
         <h2 className="display flex items-center gap-2 text-2xl">

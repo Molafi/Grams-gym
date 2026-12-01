@@ -8,13 +8,17 @@ import type { CoachKey } from "@/lib/coaches";
 import { isolate } from "@/lib/bidi";
 import { assignTrainee, linkCoachAccount, removeTrainee, type TraineeState } from "./coach-actions";
 
-const ERRORS = ["invalid", "notFound", "protected", "notTeam"] as const;
+const ERRORS = ["invalid", "notFound", "protected", "notTeam", "notLinked"] as const;
 
 function useErrorText(state: TraineeState) {
   const t = useTranslations("admin.trainees");
   const tc = useTranslations("common");
+  const tco = useTranslations("coaches");
   if (!state.error) return "";
-  return (ERRORS as readonly string[]).includes(state.error) ? t(`errors.${state.error}`) : tc("error");
+  if (state.error === "otherCoach" && state.otherCoach) {
+    return t("otherCoach", { name: isolate(state.name ?? ""), number: state.memberNumber ?? "", coach: tco(state.otherCoach) });
+  }
+  return (ERRORS as readonly string[]).includes(state.error) ? t(`errors.${state.error as (typeof ERRORS)[number]}`) : tc("error");
 }
 
 /** Add a member to this coach's trainees by membership number. */

@@ -57,7 +57,7 @@ const grantSchema = z.object({
  * already has an active manual one — extend it from its current end date.
  */
 export async function grantMembership(_prev: AdminState, fd: FormData): Promise<AdminState> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const parsed = grantSchema.safeParse({
     memberNumber: fd.get("memberNumber") || undefined,
     email: fd.get("email") || undefined,
@@ -143,15 +143,13 @@ export async function grantMembership(_prev: AdminState, fd: FormData): Promise<
 }
 
 /**
- * Front desk: give a member a new temporary password (they must change it on next sign-in).
- * Staff can reset members; only admins can reset staff/admin accounts.
+ * Admins: give a member a new temporary password (they must change it on next sign-in).
  */
 export async function resetMemberPassword(_prev: AdminState, fd: FormData): Promise<AdminState> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const id = String(fd.get("id"));
   const target = await db.user.findUnique({ where: { id }, select: { role: true, isTestAccount: true, memberNumber: true, name: true } });
   if (!target || target.isTestAccount) return { error: "notFound" };
-  if (target.role !== "MEMBER" && actor.role !== "ADMIN") return { error: "forbidden" };
   const tempPassword = temporaryPassword();
   // sessionVersion bump signs the member out everywhere (e.g. "someone else knows my password").
   await db.user.update({ where: { id }, data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, sessionVersion: { increment: 1 } } });
@@ -160,7 +158,7 @@ export async function resetMemberPassword(_prev: AdminState, fd: FormData): Prom
 }
 
 export async function extendMembership(fd: FormData): Promise<void> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const id = String(fd.get("id"));
   const months = z.coerce.number().int().min(1).max(24).parse(fd.get("months"));
   const sub = await db.subscription.findUniqueOrThrow({ where: { id } });
@@ -277,7 +275,7 @@ export async function createStaffAccount(_prev: AdminState, fd: FormData): Promi
 const ORDER_STATUSES: OrderStatus[] = ["pending", "paid", "pay_on_delivery", "processing", "ready", "completed", "cancelled", "refunded"];
 
 export async function updateOrderStatus(fd: FormData): Promise<void> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const id = String(fd.get("id"));
   const status = z.enum(ORDER_STATUSES as [OrderStatus, ...OrderStatus[]]).parse(fd.get("status"));
   const order = await db.order.findUniqueOrThrow({ where: { id }, select: { status: true, paymentMode: true } });
@@ -446,7 +444,7 @@ export async function saveProduct(_prev: AdminState, fd: FormData): Promise<Admi
 }
 
 export async function updateStock(fd: FormData): Promise<void> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const id = String(fd.get("id"));
   const stock = z.coerce.number().int().min(0).max(100000).parse(fd.get("stock"));
   await db.productVariant.update({ where: { id }, data: { stock } });
@@ -543,7 +541,7 @@ export type CheckInResult = {
 };
 
 export async function checkInMember(_prev: CheckInResult | null, fd: FormData): Promise<CheckInResult> {
-  const actor = await assertRole("STAFF");
+  const actor = await assertRole("ADMIN");
   const raw = String(fd.get("code") ?? "").trim();
   // Either the QR code from the member card, or a typed membership number (00042 / 42).
   const number = parseMemberNumber(raw);

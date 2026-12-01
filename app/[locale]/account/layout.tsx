@@ -35,9 +35,10 @@ export default async function AccountLayout({ children, params }: { children: Re
             {/* Staff and admins land here after signing in: one click to their dashboard.
                 Not while a temporary password still has to be replaced. */}
             {(user.role === "STAFF" || user.role === "ADMIN") && !user.mustChangePassword ? (
-              <Link href="/admin" className={buttonClass("primary", "sm")} data-testid="open-admin">
+              // Coaches (STAFF) only have their own trainees in the admin area.
+              <Link href={user.role === "ADMIN" ? "/admin" : "/admin/trainees"} className={buttonClass("primary", "sm")} data-testid="open-admin">
                 <LayoutDashboard className="h-4 w-4" aria-hidden />
-                {user.role === "ADMIN" ? t("adminDashboard") : t("staffDashboard")}
+                {user.role === "ADMIN" ? t("adminDashboard") : t("myTrainees")}
               </Link>
             ) : null}
             <form action={signOutAction}>

@@ -18,7 +18,7 @@ export default async function AdminOrdersPage({ params, searchParams }: PageProp
   const { locale } = await params;
   setRequestLocale(locale);
   // Each admin page checks the role itself; the layout check alone is not an auth boundary.
-  await requireRole(locale, "STAFF", `/${locale}/admin/orders`);
+  await requireRole(locale, "ADMIN", `/${locale}/admin/orders`);
   const statusRaw = firstParam((await searchParams).status);
   const status = STATUSES.find((s) => s === statusRaw);
   const t = await getTranslations({ locale, namespace: "admin" });
