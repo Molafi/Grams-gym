@@ -4,19 +4,21 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Prisma, type OrderStatus } from "@prisma/client";
 import { db } from "@/lib/db";
-import { assertRole } from "@/lib/auth/guards";
+import { assertRole, AuthError } from "@/lib/auth/guards";
+import { confirmPassword } from "@/lib/auth/confirm";
+import { intervalFor, latinDigits } from "@/lib/legacy-import";
 import { audit } from "@/lib/audit";
-import { addMonths, effectiveEndsAt, extensionBase } from "@/lib/membership";
+import { addMonths, effectiveEndsAt, extensionBase, MAX_ADD_MONTHS } from "@/lib/membership";
 import { isMembershipActive, remainingFor } from "@/features/billing/membership";
 import { onMembershipChanged } from "@/lib/rewards";
 import { toMinor } from "@/lib/money";
-import { INTERVAL_MONTHS } from "@/config/plans";
 import { processStoredEvent } from "@/lib/payments/lemonsqueezy-events";
 import { closeOrder, isClosed } from "@/lib/orders";
 import { hashPassword, temporaryPassword } from "@/lib/auth/password";
 import { formatMemberNumber, parseMemberNumber } from "@/lib/member-number";
 import { phoneDigits } from "@/lib/phone";
 import { ensureSiteNumberSequence } from "@/lib/site-numbers";
+import { SYNC_PLAN_SLUG } from "@/features/admin/legacy-sync";
 
 export type AdminState = {
   ok?: boolean;
@@ -29,7 +31,12 @@ export type AdminState = {
   promoted?: boolean;
   /** createStaffAccount: the phone belongs to this member — ask the admin to confirm first. */
   confirm?: { memberNumber: string; name: string | null; phone: string; role: "STAFF" | "ADMIN" };
+  /** grantMembership: the membership's new end date (ISO). */
+  endsAt?: string;
 };
+
+/** Add months / cancel on one membership (Admin → Memberships). */
+export type MembershipActionState = { ok?: boolean; error?: "invalid" | "notFound" | "password" | "rate"; endsAt?: string };
 
 const locale = (fd: FormData) => (fd.get("locale") === "en" ? "en" : "ar");
 const revalidateAdmin = (fd: FormData) => revalidatePath(`/${locale(fd)}/admin`, "layout");
@@ -43,7 +50,8 @@ const grantSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   phone: z.string().trim().regex(/^[+0-9 ()-]{7,20}$/).optional(),
   plan: z.string().min(1),
-  interval: z.enum(["monthly", "quarterly", "yearly"]),
+  /** Any number of months (the billing period shown is derived from it, like the import does). */
+  months: z.coerce.number().int().min(1).max(MAX_ADD_MONTHS),
   start: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -52,9 +60,46 @@ const grantSchema = z.object({
     .refine((d) => d === undefined || !Number.isNaN(d.getTime()), "invalid date"),
 });
 
+/** The member's front-desk membership that a grant extends: active now, or starting later. */
+async function extendableManual(userId: string, now: Date) {
+  return (await db.subscription.findMany({ where: { userId, provider: "manual" }, orderBy: { endsAt: "desc" } })).find(
+    (s) => isMembershipActive(s, now) || remainingFor(s, now).kind === "starts",
+  );
+}
+
+export type GrantPreview =
+  | { found: true; name: string | null; memberNumber: string; currentEndsAt: string | null; extendsFrom: string | null }
+  | { found: false };
+
 /**
- * Pay-at-desk memberships: create a new manual membership, or — if the member
- * already has an active manual one — extend it from its current end date.
+ * Before the admin confirms a grant: who the number belongs to and, if they already have a
+ * front-desk membership, the date the new months are added to. Reads only.
+ */
+export async function grantPreview(memberNumber: string): Promise<GrantPreview> {
+  try {
+    await assertRole("ADMIN");
+  } catch (e) {
+    if (e instanceof AuthError) return { found: false };
+    throw e;
+  }
+  const n = parseMemberNumber(String(memberNumber ?? ""));
+  const user = n ? await db.user.findUnique({ where: { memberNumber: n }, select: { id: true, name: true, memberNumber: true } }) : null;
+  if (!user) return { found: false };
+  const now = new Date();
+  const existing = await extendableManual(user.id, now);
+  const end = existing ? effectiveEndsAt(existing) : null;
+  return {
+    found: true,
+    name: user.name,
+    memberNumber: formatMemberNumber(user.memberNumber),
+    currentEndsAt: end ? end.toISOString() : null,
+    extendsFrom: existing?.endsAt ? extensionBase(existing, now).base.toISOString() : null,
+  };
+}
+
+/**
+ * Pay-at-desk memberships: create a new manual membership, or — if the member already has an
+ * active manual one — add the months to its end date. Asks for the admin's password first.
  */
 export async function grantMembership(_prev: AdminState, fd: FormData): Promise<AdminState> {
   const actor = await assertRole("ADMIN");
@@ -64,7 +109,7 @@ export async function grantMembership(_prev: AdminState, fd: FormData): Promise<
     name: fd.get("name") || undefined,
     phone: fd.get("phone") || undefined,
     plan: fd.get("plan"),
-    interval: fd.get("interval"),
+    months: fd.get("months"),
     start: fd.get("start") || undefined,
   });
   if (!parsed.success) return { error: "invalid" };
@@ -72,27 +117,35 @@ export async function grantMembership(_prev: AdminState, fd: FormData): Promise<
   const plan = await db.plan.findFirst({ where: { slug: input.plan, kind: "membership" } });
   if (!plan) return { error: "plan" };
 
-  // Existing member (by number), or a new member who gets a number + temporary password.
-  let user: { id: string; memberNumber: number; name: string | null };
-  let tempPassword: string | undefined;
+  // Everything that only reads comes first; nothing is written before the password check.
+  let found: { id: string; memberNumber: number; name: string | null } | null = null;
   if (input.memberNumber) {
     const n = parseMemberNumber(input.memberNumber);
-    const found = n ? await db.user.findUnique({ where: { memberNumber: n }, select: { id: true, memberNumber: true, name: true } }) : null;
+    found = n ? await db.user.findUnique({ where: { memberNumber: n }, select: { id: true, memberNumber: true, name: true } }) : null;
     if (!found) return { error: "notFound" };
-    user = found;
   } else {
     if (!input.name || !input.phone) return { error: "newMember" };
     const samePhone = await db.user.findUnique({ where: { phoneDigits: phoneDigits(input.phone) }, select: { memberNumber: true } });
     if (samePhone) return { error: "phoneExists", memberNumber: formatMemberNumber(samePhone.memberNumber) };
+  }
+  const confirmed = await confirmPassword(actor, fd.get("password"), "membership.grant");
+  if (confirmed !== "ok") return { error: confirmed };
+
+  // Existing member (by number), or a new member who gets a number + temporary password.
+  let user: { id: string; memberNumber: number; name: string | null };
+  let tempPassword: string | undefined;
+  if (found) {
+    user = found;
+  } else {
     tempPassword = temporaryPassword();
     try {
       // Website accounts get numbers from 50000 (the old gym program uses the lower ones).
       await ensureSiteNumberSequence();
       user = await db.user.create({
         data: {
-          name: input.name,
-          phone: input.phone,
-          phoneDigits: phoneDigits(input.phone),
+          name: input.name!,
+          phone: input.phone!,
+          phoneDigits: phoneDigits(input.phone!),
           email: input.email ?? null,
           passwordHash: await hashPassword(tempPassword),
           mustChangePassword: true,
@@ -106,40 +159,32 @@ export async function grantMembership(_prev: AdminState, fd: FormData): Promise<
   }
 
   const now = new Date();
-  const existing = (await db.subscription.findMany({ where: { userId: user.id, provider: "manual" }, orderBy: { endsAt: "desc" } })).find((s) =>
-    // Active now, or granted earlier with a start date still in the future.
-    isMembershipActive(s, now) || remainingFor(s, now).kind === "starts",
-  );
-  const months = INTERVAL_MONTHS[input.interval];
+  const existing = await extendableManual(user.id, now);
+  const months = input.months;
+  const interval = intervalFor(months);
+  let endsAt: Date;
 
   if (existing && existing.endsAt) {
     const { base, foldBonus } = extensionBase(existing, now);
-    const endsAt = addMonths(base, months);
+    endsAt = addMonths(base, months);
     await db.subscription.update({
       where: { id: existing.id },
       // Folded days are subtracted (not reset to 0) so a reward landing meanwhile is kept.
-      data: { endsAt, planId: plan.id, interval: input.interval, status: "active", cancelled: false, ...(foldBonus ? { bonusDays: { decrement: existing.bonusDays } } : {}) },
+      data: { endsAt, planId: plan.id, interval, status: "active", cancelled: false, ...(foldBonus ? { bonusDays: { decrement: existing.bonusDays } } : {}) },
     });
-    await audit(actor.id, "membership.extend", "Subscription", existing.id, { months, endsAt: endsAt.toISOString() });
+    await audit(actor.id, "membership.extend", "Subscription", existing.id, { months, plan: plan.slug, endsAt: endsAt.toISOString(), via: "grant" });
   } else {
     const startsAt = input.start ?? now;
+    endsAt = addMonths(startsAt, months);
     const sub = await db.subscription.create({
-      data: {
-        userId: user.id,
-        planId: plan.id,
-        interval: input.interval,
-        provider: "manual",
-        status: "active",
-        startsAt,
-        endsAt: addMonths(startsAt, months),
-      },
+      data: { userId: user.id, planId: plan.id, interval, provider: "manual", status: "active", startsAt, endsAt },
     });
-    await audit(actor.id, "membership.grant", "Subscription", sub.id, { plan: plan.slug, interval: input.interval });
+    await audit(actor.id, "membership.grant", "Subscription", sub.id, { plan: plan.slug, months, endsAt: endsAt.toISOString() });
   }
   // Saved bonus days move onto the membership; whoever invited this member gets their reward.
   await onMembershipChanged(user.id);
   revalidateAdmin(fd);
-  return { ok: true, memberNumber: formatMemberNumber(user.memberNumber), tempPassword, name: user.name };
+  return { ok: true, memberNumber: formatMemberNumber(user.memberNumber), tempPassword, name: user.name, endsAt: endsAt.toISOString() };
 }
 
 /**
@@ -157,29 +202,39 @@ export async function resetMemberPassword(_prev: AdminState, fd: FormData): Prom
   return { ok: true, tempPassword, memberNumber: formatMemberNumber(target.memberNumber), name: target.name };
 }
 
-export async function extendMembership(fd: FormData): Promise<void> {
+/** Add any number of months (up to MAX_ADD_MONTHS) to a front-desk membership. Asks for the password. */
+export async function extendMembership(_prev: MembershipActionState, fd: FormData): Promise<MembershipActionState> {
   const actor = await assertRole("ADMIN");
-  const id = String(fd.get("id"));
-  const months = z.coerce.number().int().min(1).max(24).parse(fd.get("months"));
-  const sub = await db.subscription.findUniqueOrThrow({ where: { id } });
-  if (sub.provider !== "manual") throw new Error("Only manual memberships can be extended here");
+  const id = String(fd.get("id") ?? "");
+  const months = z.coerce.number().int().min(1).max(MAX_ADD_MONTHS).safeParse(fd.get("months"));
+  if (!id || !months.success) return { error: "invalid" };
+  const sub = await db.subscription.findUnique({ where: { id } });
+  if (!sub || sub.provider !== "manual") return { error: "notFound" };
+  const confirmed = await confirmPassword(actor, fd.get("password"), "membership.extend");
+  if (confirmed !== "ok") return { error: confirmed };
   const { base, foldBonus } = extensionBase(sub, new Date());
-  const endsAt = addMonths(base, months);
+  const endsAt = addMonths(base, months.data);
   // Folded days are subtracted (not reset to 0) so a reward landing meanwhile is kept.
   await db.subscription.update({ where: { id }, data: { endsAt, status: "active", cancelled: false, ...(foldBonus ? { bonusDays: { decrement: sub.bonusDays } } : {}) } });
-  await audit(actor.id, "membership.extend", "Subscription", id, { months, endsAt: endsAt.toISOString() });
+  await audit(actor.id, "membership.extend", "Subscription", id, { months: months.data, endsAt: endsAt.toISOString() });
   await onMembershipChanged(sub.userId);
   revalidateAdmin(fd);
+  return { ok: true, endsAt: endsAt.toISOString() };
 }
 
-export async function cancelManualMembership(fd: FormData): Promise<void> {
+/** End a front-desk membership now. Asks for the password. */
+export async function cancelManualMembership(_prev: MembershipActionState, fd: FormData): Promise<MembershipActionState> {
   const actor = await assertRole("ADMIN");
-  const id = String(fd.get("id"));
-  const sub = await db.subscription.findUniqueOrThrow({ where: { id } });
-  if (sub.provider !== "manual") throw new Error("Card subscriptions are cancelled by the member or in Lemon Squeezy");
+  const id = String(fd.get("id") ?? "");
+  const sub = id ? await db.subscription.findUnique({ where: { id } }) : null;
+  // Card subscriptions are cancelled by the member or in Lemon Squeezy.
+  if (!sub || sub.provider !== "manual") return { error: "notFound" };
+  const confirmed = await confirmPassword(actor, fd.get("password"), "membership.cancel");
+  if (confirmed !== "ok") return { error: confirmed };
   await db.subscription.update({ where: { id }, data: { status: "expired", cancelled: true, endsAt: new Date() } });
   await audit(actor.id, "membership.cancel", "Subscription", id);
   revalidateAdmin(fd);
+  return { ok: true };
 }
 
 /* ─── Members ────────────────────────────────────────────────────────────── */
@@ -454,24 +509,40 @@ export async function updateStock(fd: FormData): Promise<void> {
 
 /* ─── Plans ──────────────────────────────────────────────────────────────── */
 
+const planSchema = z.object({
+  id: z.string().min(1).optional(),
+  nameAr: z.string().trim().min(1).max(60),
+  nameEn: z.string().trim().min(1).max(60),
+  taglineAr: z.string().trim().max(160),
+  taglineEn: z.string().trim().max(160),
+  featuresAr: z.string().max(2000),
+  featuresEn: z.string().max(2000),
+  priceMonthly: z.string().trim().min(1),
+  priceQuarterly: z.string().trim().min(1),
+  priceYearly: z.string().trim().min(1),
+  sortOrder: z.coerce.number().int().min(0).max(1000).optional(),
+  recommended: z.boolean(),
+  active: z.boolean(),
+});
+
+/** "Elite Plus" → "elite-plus": the plan's code in links (?join=…) and LS_VARIANT_* settings. */
+function planSlug(nameEn: string): string {
+  return (
+    nameEn
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 30)
+      .replace(/-+$/, "") || "plan"
+  );
+}
+
+/** Admin → Plans: save a plan's names, benefits, prices, order and visibility, or add a new one. */
 export async function savePlan(_prev: AdminState, fd: FormData): Promise<AdminState> {
   const actor = await assertRole("ADMIN");
-  const schema = z.object({
-    id: z.string(),
-    nameAr: z.string().trim().min(1).max(60),
-    nameEn: z.string().trim().min(1).max(60),
-    taglineAr: z.string().trim().max(160),
-    taglineEn: z.string().trim().max(160),
-    featuresAr: z.string().max(2000),
-    featuresEn: z.string().max(2000),
-    priceMonthly: z.string(),
-    priceQuarterly: z.string(),
-    priceYearly: z.string(),
-    recommended: z.boolean(),
-    active: z.boolean(),
-  });
-  const p = schema.safeParse({
-    id: fd.get("id"),
+  const p = planSchema.safeParse({
+    id: fd.get("id") || undefined,
     nameAr: fd.get("nameAr"),
     nameEn: fd.get("nameEn"),
     taglineAr: fd.get("taglineAr") ?? "",
@@ -481,40 +552,78 @@ export async function savePlan(_prev: AdminState, fd: FormData): Promise<AdminSt
     priceMonthly: fd.get("priceMonthly"),
     priceQuarterly: fd.get("priceQuarterly"),
     priceYearly: fd.get("priceYearly"),
+    sortOrder: fd.get("sortOrder") || undefined,
     recommended: fd.get("recommended") === "on",
     active: fd.get("active") === "on",
   });
   if (!p.success) return { error: "invalid" };
+  const d = p.data;
   const lines = (s: string) =>
     s
       .split("\n")
       .map((l) => l.trim())
       .filter(Boolean);
+  let prices: { priceMonthly: number; priceQuarterly: number; priceYearly: number };
   try {
-    const d = p.data;
-    await db.plan.update({
-      where: { id: d.id },
-      data: {
-        nameAr: d.nameAr,
-        nameEn: d.nameEn,
-        taglineAr: d.taglineAr,
-        taglineEn: d.taglineEn,
-        featuresAr: lines(d.featuresAr),
-        featuresEn: lines(d.featuresEn),
-        priceMonthly: toMinor(d.priceMonthly, "JOD"),
-        priceQuarterly: toMinor(d.priceQuarterly, "JOD"),
-        priceYearly: toMinor(d.priceYearly, "JOD"),
-        recommended: d.recommended,
-        active: d.active,
-        isPlaceholder: false,
-      },
-    });
-    await audit(actor.id, "plan.update", "Plan", d.id);
+    // Phones with an Arabic keyboard type Arabic digits (٣٥٫٥).
+    const money = (v: string) => toMinor(latinDigits(v).replace("٫", "."), "JOD");
+    prices = { priceMonthly: money(d.priceMonthly), priceQuarterly: money(d.priceQuarterly), priceYearly: money(d.priceYearly) };
   } catch {
     return { error: "price" };
   }
+  if (Object.values(prices).some((v) => !Number.isSafeInteger(v) || v < 0)) return { error: "price" };
+  const data = {
+    nameAr: d.nameAr,
+    nameEn: d.nameEn,
+    taglineAr: d.taglineAr,
+    taglineEn: d.taglineEn,
+    featuresAr: lines(d.featuresAr),
+    featuresEn: lines(d.featuresEn),
+    ...prices,
+    recommended: d.recommended,
+    active: d.active,
+    isPlaceholder: false,
+  };
+
+  if (d.id) {
+    // Only the plans on this page (not the gym program's, not add-ons).
+    const res = await db.plan.updateMany({
+      where: { id: d.id, kind: "membership", slug: { not: SYNC_PLAN_SLUG } },
+      data: { ...data, ...(d.sortOrder !== undefined ? { sortOrder: d.sortOrder } : {}) },
+    });
+    if (!res.count) return { error: "invalid" };
+    await audit(actor.id, "plan.update", "Plan", d.id, { prices });
+  } else {
+    // A new plan: a free code from its English name, and after the others unless an order is given.
+    const base = planSlug(d.nameEn);
+    const taken = new Set((await db.plan.findMany({ where: { slug: { startsWith: base } }, select: { slug: true } })).map((x) => x.slug));
+    taken.add(SYNC_PLAN_SLUG);
+    let slug = base;
+    for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
+    // (Not counting the hidden gym-program plan, which sits at 100.)
+    const last = await db.plan.aggregate({ _max: { sortOrder: true }, where: { kind: "membership", slug: { not: SYNC_PLAN_SLUG } } });
+    const created = await db.plan.create({
+      data: { ...data, slug, kind: "membership", currency: "JOD", sortOrder: d.sortOrder ?? (last._max.sortOrder ?? 0) + 1 },
+      select: { id: true },
+    });
+    await audit(actor.id, "plan.create", "Plan", created.id, { slug, prices });
+  }
   revalidateAdmin(fd);
-  revalidatePath(`/${locale(fd)}/packages`);
+  revalidatePath(`/${locale(fd)}`, "layout");
+  return { ok: true };
+}
+
+/** Delete a plan nobody has a membership on (otherwise it can only be hidden). */
+export async function deletePlan(_prev: AdminState, fd: FormData): Promise<AdminState> {
+  const actor = await assertRole("ADMIN");
+  const id = String(fd.get("id") ?? "");
+  const plan = id ? await db.plan.findUnique({ where: { id }, select: { kind: true, slug: true, _count: { select: { subscriptions: true } } } }) : null;
+  if (!plan || plan.kind !== "membership" || plan.slug === SYNC_PLAN_SLUG) return { error: "invalid" };
+  if (plan._count.subscriptions > 0) return { error: "inUse" };
+  await db.plan.delete({ where: { id } });
+  await audit(actor.id, "plan.delete", "Plan", id, { slug: plan.slug });
+  revalidateAdmin(fd);
+  revalidatePath(`/${locale(fd)}`, "layout");
   return { ok: true };
 }
 

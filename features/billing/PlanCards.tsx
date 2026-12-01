@@ -20,7 +20,15 @@ export type PlanCardData = {
 
 type Interval = "monthly" | "quarterly" | "yearly";
 const INTERVALS: Interval[] = ["monthly", "quarterly", "yearly"];
-const TIER_MARK: Record<string, string> = { starter: "I", pro: "II", elite: "III" };
+/** Tier marks by position (Starter, Pro, Elite → I, II, III), so plans added in the admin get one too. */
+const TIER_MARK = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+/** Columns for the number of plans (literal class names, so Tailwind keeps them). */
+const GRID: Record<number, string> = {
+  1: "mx-auto max-w-md",
+  2: "mx-auto max-w-4xl md:grid-cols-2",
+  3: "md:grid-cols-3",
+  4: "md:grid-cols-2 xl:grid-cols-4",
+};
 
 export function JoinButton({ plan, interval, label }: { plan: string; interval: Interval; label: string }) {
   const locale = useLocale();
@@ -42,7 +50,7 @@ export function JoinButton({ plan, interval, label }: { plan: string; interval: 
   );
 }
 
-function PlanCard({ plan, interval, current }: { plan: PlanCardData; interval: Interval; current: boolean }) {
+function PlanCard({ plan, interval, current, tier }: { plan: PlanCardData; interval: Interval; current: boolean; tier: number }) {
   const t = useTranslations("packages");
   const locale = useLocale();
   const reduce = useReducedMotion();
@@ -106,7 +114,7 @@ function PlanCard({ plan, interval, current }: { plan: PlanCardData; interval: I
             {plan.recommended ? <div aria-hidden className="absolute inset-y-0 end-0 w-px bg-gradient-to-b from-transparent via-ember to-transparent" /> : null}
             <div className="flex items-start justify-between">
               <span className="text-silver display text-6xl" dir="ltr" aria-hidden>
-                {TIER_MARK[plan.slug] ?? "·"}
+                {TIER_MARK[tier] ?? "·"}
               </span>
               {plan.recommended ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-ember/40 bg-ember/10 px-3 py-1 text-xs text-ember">
@@ -197,9 +205,9 @@ export function PlanCards({ plans, currentPlanSlug, initialInterval = "monthly" 
           </button>
         ))}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
-        {plans.map((p) => (
-          <PlanCard key={p.slug} plan={p} interval={interval} current={p.slug === currentPlanSlug} />
+      <div className={`grid gap-4 ${GRID[plans.length] ?? "md:grid-cols-2 lg:grid-cols-3"}`}>
+        {plans.map((p, i) => (
+          <PlanCard key={p.slug} plan={p} interval={interval} current={p.slug === currentPlanSlug} tier={i} />
         ))}
       </div>
     </div>

@@ -26,6 +26,11 @@ export function hit(key: string, limit: number, windowMs: number): { ok: boolean
   return { ok: b.count <= limit, retryAfter: Math.ceil((b.resetAt - now) / 1000) };
 }
 
+/** Forget the hits on `key` (e.g. failed attempts, after one succeeds). */
+export function clearLimit(key: string) {
+  buckets.delete(key);
+}
+
 /** True if `key` already used up `limit` in its current window (does not count as a hit). */
 export function isLimited(key: string, limit: number): boolean {
   const b = buckets.get(key);

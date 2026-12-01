@@ -2,15 +2,15 @@ import { getFormatter, getTranslations, setRequestLocale } from "next-intl/serve
 import { Download, Search } from "lucide-react";
 import type { SubscriptionStatus } from "@prisma/client";
 import { firstParam, type PageProps } from "@/lib/metadata";
-import { hasRole, requireRole } from "@/lib/auth/guards";
-import { effectiveEndsAt, SUBSCRIPTION_STATUSES } from "@/lib/membership";
+import { requireRole } from "@/lib/auth/guards";
+import { effectiveEndsAt, extensionBase, SUBSCRIPTION_STATUSES } from "@/lib/membership";
 import { Badge, Card } from "@/components/ui/primitives";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { DaysLeft } from "@/components/admin/DaysLeft";
 import { statusTone } from "@/features/billing/MembershipSummary";
 import { getActivePlans } from "@/features/billing/membership";
 import { listSubscriptions } from "@/features/admin/queries";
-import { cancelManualMembership, extendMembership } from "@/features/admin/actions";
+import { MembershipActions } from "@/features/admin/MembershipActions";
 import { GrantForm } from "@/features/admin/GrantForm";
 import { formatMemberNumber } from "@/lib/member-number";
 
@@ -22,7 +22,7 @@ export default async function AdminSubscriptionsPage({ params, searchParams }: P
   const { locale } = await params;
   setRequestLocale(locale);
   // Each admin page checks the role itself; the layout check alone is not an auth boundary.
-  const me = await requireRole(locale, "ADMIN", `/${locale}/admin/subscriptions`);
+  await requireRole(locale, "ADMIN", `/${locale}/admin/subscriptions`);
   const sp = await searchParams;
   const t = await getTranslations({ locale, namespace: "admin" });
   const tb = await getTranslations({ locale, namespace: "billing" });
@@ -37,6 +37,7 @@ export default async function AdminSubscriptionsPage({ params, searchParams }: P
   const within = WINDOWS.includes(withinRaw) ? withinRaw : undefined;
 
   const [subs, plans] = await Promise.all([listSubscriptions({ q, status, withinDays: within }), getActivePlans()]);
+  const now = new Date();
   const exportQuery = new URLSearchParams({ type: "subscriptions", ...(q ? { q } : {}), ...(statusRaw ? { status: statusRaw } : {}), ...(within ? { within: String(within) } : {}) });
 
   return (
@@ -136,27 +137,18 @@ export default async function AdminSubscriptionsPage({ params, searchParams }: P
                   </td>
                   <td>
                     {s.provider === "manual" ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {[1, 3].map((m) => (
-                          <form key={m} action={extendMembership}>
-                            <input type="hidden" name="id" value={s.id} />
-                            <input type="hidden" name="months" value={m} />
-                            <input type="hidden" name="locale" value={locale} />
-                            <button type="submit" className={buttonClass("primary", "xs")}>
-                              {t("extendBy", { months: m })}
-                            </button>
-                          </form>
-                        ))}
-                        {hasRole(me, "ADMIN") && s.active ? (
-                          <form action={cancelManualMembership}>
-                            <input type="hidden" name="id" value={s.id} />
-                            <input type="hidden" name="locale" value={locale} />
-                            <button type="submit" className="rounded-full border border-danger/40 px-3 py-1 text-xs text-danger hover:bg-danger/10">
-                              {t("cancelSub")}
-                            </button>
-                          </form>
-                        ) : null}
-                      </div>
+                      // Both ask for the admin's password (features/admin/ConfirmDialog.tsx).
+                      <MembershipActions
+                        row={{
+                          id: s.id,
+                          member: s.user.name ?? "—",
+                          number: formatMemberNumber(s.user.memberNumber),
+                          plan: `${locale === "en" ? s.plan.nameEn : s.plan.nameAr} · ${tp(`interval.${s.interval}`)}`,
+                          active: s.active,
+                          currentEnd: effectiveEndsAt(s)?.toISOString() ?? null,
+                          extendsFrom: extensionBase(s, now).base.toISOString(),
+                        }}
+                      />
                     ) : (
                       <span className="text-xs text-muted">Lemon Squeezy</span>
                     )}

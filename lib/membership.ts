@@ -155,6 +155,9 @@ export function extensionBase(sub: MembershipLike, now: Date): { base: Date; fol
   return { base: end && end > now ? end : now, foldBonus: true };
 }
 
+/** Most months an admin can grant or add in one go (10 years): catches a typo like 120 for 12. */
+export const MAX_ADD_MONTHS = 120;
+
 /** Add calendar months safely (Jan 31 + 1 month → Feb 28/29). */
 export function addMonths(date: Date, months: number): Date {
   const d = new Date(date.getTime());

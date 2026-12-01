@@ -119,18 +119,25 @@ export const lemonSqueezyConfigured = Boolean(
  */
 export const paymentSimulatorEnabled = !lemonSqueezyConfigured && testAccountsEnabled;
 
+/** Plan codes use hyphens ("elite-plus"); setting names use underscores (LS_VARIANT_ELITE_PLUS_MONTHLY). */
+const variantKey = (slug: string, interval: string) => `LS_VARIANT_${slug.toUpperCase().replace(/-/g, "_")}_${interval.toUpperCase()}`;
+const VARIANT_KEY = /^LS_VARIANT_([A-Z0-9]+(?:_[A-Z0-9]+)*)_(MONTHLY|QUARTERLY|YEARLY)$/;
+
 export function lsVariantId(slug: string, interval: string): string | undefined {
-  const v = process.env[`LS_VARIANT_${slug.toUpperCase()}_${interval.toUpperCase()}`];
+  const v = process.env[variantKey(slug, interval)];
   return v && v.trim() !== "" ? v.trim() : undefined;
 }
 
-/** Reverse lookup: variant ID → (plan slug, interval). Used by the webhook. */
+/**
+ * Reverse lookup: variant ID → (plan slug, interval). Used by the webhook. Reads every
+ * LS_VARIANT_<PLAN>_<INTERVAL> setting, so plans added in /admin/plans work too.
+ */
 export function planForVariant(variantId: string | number): { slug: string; interval: string } | undefined {
-  const id = String(variantId);
-  for (const slug of ["starter", "pro", "elite"]) {
-    for (const interval of ["monthly", "quarterly", "yearly"]) {
-      if (lsVariantId(slug, interval) === id) return { slug, interval };
-    }
+  const id = String(variantId).trim();
+  if (!id) return undefined;
+  for (const [key, value] of Object.entries(process.env)) {
+    const m = VARIANT_KEY.exec(key);
+    if (m && value?.trim() === id) return { slug: m[1]!.toLowerCase().replace(/_/g, "-"), interval: m[2]!.toLowerCase() };
   }
   return undefined;
 }
