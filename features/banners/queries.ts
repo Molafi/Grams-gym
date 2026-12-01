@@ -35,15 +35,22 @@ const publicSelect = {
 export type PublicBanner = Prisma.BannerGetPayload<{ select: typeof publicSelect }>;
 
 /**
- * Active banners that haven't ended, cached for a minute. Start and end times are checked again
+ * Active banners that haven't ended, cached for 15 seconds. Start and end times are checked again
  * on every request (bannersForPlacement), so a schedule takes effect on time even while cached.
  * Until the schema change in prisma/changes/ is applied (new columns), this reads as "none".
+ *
+ * Kept on globalThis: Next.js loads this file more than once per server (pages, and actions
+ * called from client forms, are separate copies), and an admin save must clear the copy pages
+ * read. Other server instances pick a change up within 15 seconds.
  */
-const active = memo(60_000, () =>
-  db.banner
-    .findMany({ where: { active: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }, select: publicSelect, take: 200 })
-    .catch(fallbackIfTableMissing("banners", [] as PublicBanner[])),
-);
+const makeActive = () =>
+  memo(15_000, () =>
+    db.banner
+      .findMany({ where: { active: true, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] }, select: publicSelect, take: 200 })
+      .catch(fallbackIfTableMissing("banners", [] as PublicBanner[])),
+  );
+const shared = globalThis as typeof globalThis & { __ggActiveBanners?: ReturnType<typeof makeActive> };
+const active = (shared.__ggActiveBanners ??= makeActive());
 
 /** Call after any admin change to banners so the site shows it at once. */
 export const clearBannersCache = () => active.clear();
