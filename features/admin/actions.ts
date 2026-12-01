@@ -600,7 +600,8 @@ export async function savePlan(_prev: AdminState, fd: FormData): Promise<AdminSt
     taken.add(SYNC_PLAN_SLUG);
     let slug = base;
     for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
-    const last = await db.plan.aggregate({ _max: { sortOrder: true }, where: { kind: "membership" } });
+    // (Not counting the hidden gym-program plan, which sits at 100.)
+    const last = await db.plan.aggregate({ _max: { sortOrder: true }, where: { kind: "membership", slug: { not: SYNC_PLAN_SLUG } } });
     const created = await db.plan.create({
       data: { ...data, slug, kind: "membership", currency: "JOD", sortOrder: d.sortOrder ?? (last._max.sortOrder ?? 0) + 1 },
       select: { id: true },
