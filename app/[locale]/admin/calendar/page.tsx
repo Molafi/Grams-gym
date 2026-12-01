@@ -1,3 +1,4 @@
+import type { DateTimeFormatOptions } from "next-intl";
 import { getFormatter, getTranslations, setRequestLocale } from "next-intl/server";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { firstParam, type PageProps } from "@/lib/metadata";
@@ -78,7 +79,7 @@ export default async function CalendarPage({ params, searchParams }: PageProps) 
   }
   const booked = appointments.filter((a) => a.status !== "cancelled").length;
   const weekHref = (week: string) => `/admin/calendar?week=${week}${scope.isAdmin ? `&coach=${coach}` : ""}`;
-  const dayLabel = (d: string, opts: Parameters<typeof f.dateTime>[1]) => f.dateTime(dayStartsAt(d), opts);
+  const dayLabel = (d: string, opts: DateTimeFormatOptions) => f.dateTime(dayStartsAt(d), opts);
 
   return (
     <div className="space-y-8">
