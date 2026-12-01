@@ -78,7 +78,7 @@ export default async function CalendarPage({ params, searchParams }: PageProps) 
   }
   const booked = appointments.filter((a) => a.status !== "cancelled").length;
   const weekHref = (week: string) => `/admin/calendar?week=${week}${scope.isAdmin ? `&coach=${coach}` : ""}`;
-  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => f.dateTime(dayStartsAt(d), opts);
+  const dayLabel = (d: string, opts: Parameters<typeof f.dateTime>[1]) => f.dateTime(dayStartsAt(d), opts);
 
   return (
     <div className="space-y-8">
