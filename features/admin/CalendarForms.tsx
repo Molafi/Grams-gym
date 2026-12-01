@@ -30,7 +30,8 @@ export function AppointmentForm({
   const errorText = state.error && (ERRORS as readonly string[]).includes(state.error) ? t(`errors.${state.error}`) : state.error ? tc("error") : "";
 
   return (
-    <form action={action} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6" data-testid="appointment-form">
+    // In the trainee page the form sits in a half-width card: three columns there, six in the calendar.
+    <form action={action} className={`grid gap-3 ${fixedTrainee ? "sm:grid-cols-3" : "sm:grid-cols-2 lg:grid-cols-6"}`} data-testid="appointment-form">
       <input type="hidden" name="locale" value={locale} />
       <input type="hidden" name="coach" value={coach} />
       {fixedTrainee ? (
@@ -66,11 +67,11 @@ export function AppointmentForm({
           ))}
         </select>
       </label>
-      <label className={fixedTrainee ? "sm:col-span-2 lg:col-span-3" : ""}>
+      <label className={fixedTrainee ? "sm:col-span-3" : ""}>
         <span className="mb-1 block text-xs text-muted">{t("titleLabel")}</span>
         <input name="title" maxLength={80} className="field" autoComplete="off" />
       </label>
-      <label className="sm:col-span-2 lg:col-span-5">
+      <label className={fixedTrainee ? "sm:col-span-2" : "sm:col-span-2 lg:col-span-5"}>
         <span className="mb-1 block text-xs text-muted">{t("noteLabel")}</span>
         <input name="note" maxLength={500} className="field" autoComplete="off" />
       </label>
@@ -79,7 +80,7 @@ export function AppointmentForm({
           <CalendarPlus className="h-4 w-4" aria-hidden /> {pending ? tc("loading") : t("submit")}
         </Button>
       </div>
-      <p aria-live="polite" className={`text-sm sm:col-span-2 lg:col-span-6 ${state.error ? "text-danger" : state.overlap ? "text-warning" : "text-success"}`}>
+      <p aria-live="polite" className={`text-sm ${fixedTrainee ? "sm:col-span-3" : "sm:col-span-2 lg:col-span-6"} ${state.error ? "text-danger" : state.overlap ? "text-warning" : "text-success"}`}>
         {state.ok ? (state.overlap ? t("overlap", { time: state.overlap }) : t("saved")) : errorText}
       </p>
     </form>
