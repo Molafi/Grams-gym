@@ -598,8 +598,6 @@
     "grantStart": "Start date",
     "grantSubmit": "Save membership",
     "extend": "Extend",
-    "extendBy": "+{months} mo",
-    "cancelSub": "Cancel",
     "role": "Role",
     "joined": "Joined",
     "membershipCol": "Membership",
@@ -645,7 +643,24 @@
       "variantMissing": "missing",
       "variantSet": "set",
       "taglineAr": "Tagline (Arabic)",
-      "taglineEn": "Tagline (English)"
+      "taglineEn": "Tagline (English)",
+      "pageBody": "The plans on the memberships page, in this order. Change their prices, names and benefits, or add a new one. To hide a plan, untick “Show on the site”.",
+      "add": "Add a plan",
+      "newTitle": "New plan",
+      "create": "Add the plan",
+      "created": "Plan added; it's in the list below.",
+      "sortOrder": "Order",
+      "sortOrderAuto": "after the others",
+      "showOnSite": "Show on the site",
+      "hidden": "Hidden",
+      "usedBy": "{count, plural, =0 {No memberships} one {1 membership} other {# memberships}}",
+      "delete": "Delete plan",
+      "deleteConfirm": "Delete the “{name}” plan for good?",
+      "errors": {
+        "invalid": "Fill in the name in both languages and all three prices.",
+        "price": "Prices must be numbers, like 35 or 35.500.",
+        "inUse": "It has memberships, so it can't be deleted. Untick “Show on the site” to hide it."
+      }
     },
     "webhook": {
       "event": "Event",
@@ -692,7 +707,45 @@
       "phoneExists": "This phone already belongs to member {number}. Use “Existing member”.",
       "notFound": "No member with that number.",
       "newMember": "Name and phone are required for a new member.",
-      "emailExists": "That email belongs to another member."
+      "emailExists": "That email belongs to another member.",
+      "password": "That password isn't right.",
+      "rate": "Too many wrong tries. Wait 15 minutes, then try again.",
+      "invalid": "Check the details and the number of months.",
+      "plan": "That plan doesn't exist any more."
+    },
+    "confirm": {
+      "password": "Your password (to confirm)",
+      "back": "Back"
+    },
+    "membershipActions": {
+      "addMonths": "Add months",
+      "cancel": "Cancel",
+      "addTitle": "Add months to the membership",
+      "cancelTitle": "Cancel the membership",
+      "grantTitle": "Confirm the membership",
+      "member": "Member",
+      "newMember": "new member",
+      "plan": "Plan",
+      "currentEnd": "Ends on",
+      "months": "Months",
+      "monthsQuick": "{months, plural, one {1 month} other {# months}}",
+      "monthsHint": "Any number from 1 to {max} months.",
+      "monthsInvalid": "Enter the number of months.",
+      "newEnd": "The membership will end on: {date}",
+      "confirmAdd": "{months, plural, one {Add 1 month} other {Add # months}}",
+      "confirmCancel": "Cancel the membership",
+      "cancelWarning": "The membership ends now, and the member can't check in after this.",
+      "added": "Added {months, plural, one {1 month} other {# months}}. The membership now ends on {date}.",
+      "cancelled": "{member}'s membership was cancelled.",
+      "grantExtends": "They have a front-desk membership, so the months are added after it ends.",
+      "grantStarts": "Starts on {date}.",
+      "grantSaved": "Saved: {name} ({number}), membership ends on {date}.",
+      "errors": {
+        "invalid": "Check the number of months.",
+        "notFound": "This membership doesn't exist any more.",
+        "password": "That password isn't right.",
+        "rate": "Too many wrong tries. Wait 15 minutes, then try again."
+      }
     },
     "media": {
       "title": "Images",

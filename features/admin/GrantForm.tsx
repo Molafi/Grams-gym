@@ -1,27 +1,85 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useActionState, useRef, useState } from "react";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/Button";
-import { grantMembership, type AdminState } from "./actions";
+import { addMonths } from "@/lib/membership";
+import { grantMembership, grantPreview, type AdminState, type GrantPreview } from "./actions";
 import { IssuedCredentials } from "./IssuedCredentials";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { MonthsField, validMonths } from "./MonthsField";
 
+type GrantState = AdminState & { at?: number };
+const KNOWN_ERRORS = ["notFound", "newMember", "emailExists", "password", "rate", "invalid", "plan"] as const;
+
+/**
+ * Admin → Memberships: give a member (or a new member) months on a plan. "Save" first shows
+ * who it is for, the months and the new end date, and asks for the admin's password.
+ */
 export function GrantForm({ plans }: { plans: { slug: string; name: string }[] }) {
   const t = useTranslations("admin");
-  const tp = useTranslations("packages");
+  const tm = useTranslations("admin.membershipActions");
   const tc = useTranslations("common");
+  const f = useFormatter();
   const locale = useLocale();
-  const [state, action, pending] = useActionState<AdminState, FormData>(grantMembership, {});
+  const form = useRef<HTMLFormElement>(null);
   const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [months, setMonths] = useState(1);
+  const [review, setReview] = useState<{ values: Record<string, string>; preview: GrantPreview | null; openedAt: number } | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [lookupError, setLookupError] = useState("");
   const today = new Date().toISOString().slice(0, 10);
-  const errorText =
-    state.error === "phoneExists"
-      ? t("grantErrors.phoneExists", { number: state.memberNumber ?? "" })
-      : state.error && ["notFound", "newMember", "emailExists"].includes(state.error)
-        ? t(`grantErrors.${state.error as "notFound" | "newMember" | "emailExists"}`)
-        : state.error
-          ? tc("error")
-          : "";
+
+  const [state, action, pending] = useActionState<GrantState, FormData>(async (prev, fd) => {
+    const r = await grantMembership(prev, fd);
+    if (r.ok) {
+      setReview(null);
+      form.current?.reset();
+      setMonths(1);
+    }
+    return { ...r, at: Date.now() };
+  }, {});
+
+  const errorText = (e: string | undefined) =>
+    !e
+      ? ""
+      : e === "phoneExists"
+        ? t("grantErrors.phoneExists", { number: state.memberNumber ?? "" })
+        : (KNOWN_ERRORS as readonly string[]).includes(e)
+          ? t(`grantErrors.${e as (typeof KNOWN_ERRORS)[number]}`)
+          : tc("error");
+
+  async function openReview() {
+    const el = form.current;
+    if (!el || !el.reportValidity()) return;
+    setLookupError("");
+    const values: Record<string, string> = {};
+    new FormData(el).forEach((v, k) => {
+      if (typeof v === "string") values[k] = v;
+    });
+    let preview: GrantPreview | null = null;
+    if (mode === "existing") {
+      setChecking(true);
+      try {
+        preview = await grantPreview(values.memberNumber ?? "");
+      } finally {
+        setChecking(false);
+      }
+      if (!preview.found) {
+        setLookupError(t("grantErrors.notFound"));
+        return;
+      }
+    }
+    setReview({ values, preview, openedAt: Date.now() });
+  }
+
+  const date = (d: Date) => f.dateTime(d, { dateStyle: "medium" });
+  const r = review;
+  const found = r?.preview && r.preview.found ? r.preview : null;
+  const from = found?.extendsFrom ? new Date(found.extendsFrom) : r?.values.start ? new Date(`${r.values.start}T00:00:00Z`) : new Date();
+  const newEnd = r && validMonths(months) ? addMonths(from, months) : null;
+  const planName = plans.find((p) => p.slug === r?.values.plan)?.name ?? "";
+  const dialogError = r && state.at && state.at > r.openedAt ? errorText(state.error) : "";
 
   return (
     <div className="space-y-5">
@@ -40,8 +98,16 @@ export function GrantForm({ plans }: { plans: { slug: string; name: string }[] }
         ))}
       </div>
 
-      <form action={action} className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <input type="hidden" name="locale" value={locale} />
+      {/* No action here: "Save" opens the confirmation, whose own form sends these values. */}
+      <form
+        ref={form}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void openReview();
+        }}
+        className="grid gap-3 md:grid-cols-3 xl:grid-cols-6"
+        data-testid="grant-form"
+      >
         {mode === "existing" ? (
           <label className="xl:col-span-2">
             <span className="mb-1 block text-xs text-muted">{t("memberNumber")}</span>
@@ -74,30 +140,68 @@ export function GrantForm({ plans }: { plans: { slug: string; name: string }[] }
           </select>
         </label>
         <label>
-          <span className="mb-1 block text-xs text-muted">{t("interval")}</span>
-          <select name="interval" className="field" defaultValue="monthly">
-            {(["monthly", "quarterly", "yearly"] as const).map((i) => (
-              <option key={i} value={i}>
-                {tp(`interval.${i}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
           <span className="mb-1 block text-xs text-muted">{t("grantStart")}</span>
           <input name="start" type="date" defaultValue={today} className="field" dir="ltr" />
         </label>
+        <div className="md:col-span-3 xl:col-span-6">
+          <MonthsField value={months} onChange={setMonths} />
+        </div>
         <div className="flex items-center gap-4 md:col-span-3 xl:col-span-6">
-          <Button type="submit" disabled={pending}>
-            {pending ? tc("loading") : t("grantSubmit")}
+          <Button type="submit" disabled={checking || pending} data-testid="grant-review">
+            {checking ? tc("loading") : t("grantSubmit")}
           </Button>
-          <p aria-live="polite" className={`text-sm ${state.error ? "text-danger" : "text-success"}`}>
-            {state.ok ? t("saved") : errorText}
+          <p aria-live="polite" className={`text-sm ${lookupError ? "text-danger" : "text-success"}`} data-testid="grant-result">
+            {lookupError ||
+              (state.ok && !r ? (state.endsAt ? tm("grantSaved", { name: state.name ?? "", number: state.memberNumber ?? "", date: date(new Date(state.endsAt)) }) : t("saved")) : "")}
           </p>
         </div>
       </form>
 
-      {state.ok && state.tempPassword && state.memberNumber ? (
+      {r ? (
+        <ConfirmDialog
+          title={tm("grantTitle")}
+          action={action}
+          hidden={{ ...r.values, months: String(months), locale }}
+          confirmLabel={t("grantSubmit")}
+          pending={pending}
+          error={dialogError}
+          onClose={() => setReview(null)}
+        >
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl border border-hairline bg-white/[.02] p-3">
+            <dt className="text-muted">{tm("member")}</dt>
+            <dd className="font-medium">
+              {found ? (
+                <>
+                  {found.name ?? "—"} <span className="font-mono text-ember" dir="ltr">{found.memberNumber}</span>
+                </>
+              ) : (
+                <>
+                  {r.values.name} <span className="text-muted">· {tm("newMember")}</span>
+                  <span className="block text-xs text-muted" dir="ltr">
+                    {r.values.phone}
+                  </span>
+                </>
+              )}
+            </dd>
+            <dt className="text-muted">{tm("plan")}</dt>
+            <dd>{planName}</dd>
+            <dt className="text-muted">{tm("months")}</dt>
+            <dd className="tabular">{tm("monthsQuick", { months })}</dd>
+            {found?.currentEndsAt ? (
+              <>
+                <dt className="text-muted">{tm("currentEnd")}</dt>
+                <dd className="tabular">{date(new Date(found.currentEndsAt))}</dd>
+              </>
+            ) : null}
+          </dl>
+          <p className="text-xs text-muted">{found?.extendsFrom ? tm("grantExtends") : tm("grantStarts", { date: date(from) })}</p>
+          <p className="rounded-xl border border-ember/40 bg-ember/[.06] px-3 py-2" data-testid="new-end">
+            {newEnd ? tm("newEnd", { date: f.dateTime(newEnd, { dateStyle: "full" }) }) : tm("monthsInvalid")}
+          </p>
+        </ConfirmDialog>
+      ) : null}
+
+      {state.ok && !r && state.tempPassword && state.memberNumber ? (
         <IssuedCredentials name={state.name ?? ""} memberNumber={state.memberNumber} tempPassword={state.tempPassword} />
       ) : null}
     </div>
