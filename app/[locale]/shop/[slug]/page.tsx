@@ -54,7 +54,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <section className="atmosphere pb-24 pt-32">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, locale)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product, locale)).replace(/</g, "\\u003c") }} />
       <Container>
         <Link href="/shop" className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink">
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" aria-hidden /> {t("eyebrow")}

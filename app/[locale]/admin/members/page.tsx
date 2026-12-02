@@ -10,7 +10,7 @@ import { INTERVAL_MONTHS } from "@/config/plans";
 import { Badge, Card } from "@/components/ui/primitives";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { DaysLeft } from "@/components/admin/DaysLeft";
-import { changeRole } from "@/features/admin/actions";
+import { RoleForm } from "@/features/admin/RoleForm";
 import { ResetPasswordButton } from "@/features/admin/ResetPasswordButton";
 import { TeamForm } from "@/features/admin/TeamForm";
 import { formatMemberNumber, parseMemberNumber } from "@/lib/member-number";
@@ -189,18 +189,7 @@ export default async function AdminMembersPage({ params, searchParams }: PagePro
                     <td className="tabular whitespace-nowrap text-muted">{f.dateTime(u.createdAt, { dateStyle: "medium" })}</td>
                     <td>
                       {isAdmin && me?.id !== u.id && !locked ? (
-                        <form action={changeRole} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={u.id} />
-                          <input type="hidden" name="locale" value={locale} />
-                          <select name="role" defaultValue={u.role} className="field !w-auto !py-1.5 text-xs" aria-label={t("changeRole")}>
-                            <option value="MEMBER">MEMBER</option>
-                            <option value="STAFF">STAFF</option>
-                            <option value="ADMIN">ADMIN</option>
-                          </select>
-                          <button type="submit" className="text-xs text-muted hover:text-ember">
-                            {tc("save")}
-                          </button>
-                        </form>
+                        <RoleForm userId={u.id} name={u.name ?? formatMemberNumber(u.memberNumber)} role={u.role} />
                       ) : (
                         <Badge tone={u.role === "ADMIN" ? "ember" : "neutral"}>{u.role}</Badge>
                       )}

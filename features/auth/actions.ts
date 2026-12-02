@@ -7,7 +7,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { signIn, signOut } from "@/lib/auth/auth";
 import { getSessionUser } from "@/lib/auth/guards";
-import { hashPassword, PASSWORD_MIN, verifyPassword } from "@/lib/auth/password";
+import { hashPassword, isWeakPassword, PASSWORD_MIN, verifyPassword } from "@/lib/auth/password";
 import { canUseDefaultPassword, isDefaultPassword } from "@/lib/auth/default-password";
 import { ensureSiteNumberSequence } from "@/lib/site-numbers";
 import { db } from "@/lib/db";
@@ -100,6 +100,7 @@ export async function registerMember(_prev: AuthFormState, formData: FormData): 
     return { error: paths.includes("confirm") ? "mismatch" : paths.includes("password") ? "weak" : paths.includes("referrer") ? "referrer" : "invalid" };
   }
   const input = parsed.data;
+  if (isWeakPassword(input.password, { phoneDigits: phoneDigits(input.phone) })) return { error: "weak" };
 
   // Check the inviter's number before creating the account, so a typo can be fixed.
   if (input.referrer) {
@@ -176,7 +177,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
 
   const user = await db.user.findUniqueOrThrow({
     where: { id: session.id },
-    select: { passwordHash: true, isTestAccount: true, isGuest: true, memberNumber: true, importedAt: true, role: true },
+    select: { passwordHash: true, isTestAccount: true, isGuest: true, memberNumber: true, importedAt: true, role: true, phoneDigits: true },
   });
   if (user.isTestAccount || user.isGuest) return { error: "generic" }; // shared demo logins keep their password
   // The current password is always required (a temporary one counts, and so does the
@@ -186,6 +187,7 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
   if (!currentOk) return { error: "current" };
   // The membership number can't become the real password.
   if (isDefaultPassword(parsed.data.password, user.memberNumber)) return { error: "weak" };
+  if (isWeakPassword(parsed.data.password, { memberNumber: user.memberNumber, phoneDigits: user.phoneDigits })) return { error: "weak" };
 
   // Bumping sessionVersion signs out every other device; this one signs straight back in.
   await db.user.update({
@@ -198,7 +200,8 @@ export async function changePassword(_prev: AuthFormState, formData: FormData): 
   } catch (e) {
     if (!(e instanceof AuthError)) throw e; // worst case they sign in again with the new password
   }
-  revalidatePath(`/${localeOf(formData)}/account`, "layout");
+  // The account and the admin area both show only this form until it's done.
+  revalidatePath(`/${localeOf(formData)}`, "layout");
   return { ok: true };
 }
 

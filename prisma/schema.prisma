@@ -563,6 +563,16 @@ model SiteSetting {
   updatedAt DateTime @updatedAt
 }
 
+/// Rate-limit counters shared by every server instance (lib/rate-limit.ts): failed sign-ins,
+/// first sign-ins, admin password confirmations, sync replays… One row per key and time window.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
 // ─── Reviews & banners (admin → Reviews / Banners) ──────────────────────────────
 
 /// Reviews from real people. Only `approved` ones are public (features/testimonials/queries.ts).

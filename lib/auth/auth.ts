@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { env, guestAdminEnabled, testAccountsEnabled, testAdminEnabled } from "@/lib/env";
 import { parseMemberNumber } from "@/lib/member-number";
 import { clientIp, hit, isLimited } from "@/lib/rate-limit";
-import { verifyPassword } from "./password";
+import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { canUseDefaultPassword, isDefaultPassword } from "./default-password";
 import { dbKnownDown, isDbUnavailable, markDbDown } from "@/lib/db-status";
 
@@ -49,14 +49,21 @@ export class SignInRateLimited extends CredentialsSignin {
   code = "rate";
 }
 
-// Failed attempts only. Per number+IP so nobody can lock someone else out from their own
-// connection; a much higher per-number ceiling stops distributed guessing.
+// Failed attempts only, counted in the database (shared by every server, lib/rate-limit.ts).
+// Per number+IP so nobody can lock someone else out from their own connection; the per-number
+// ceiling stops guessing one account from many connections. An admin password reset clears it.
 const FAIL_WINDOW = 15 * 60_000;
 const FAILS_PER_IP = 8;
-const FAILS_PER_NUMBER = 100;
-/** First sign-ins with the membership number as password (lib/auth/default-password.ts), per IP. */
+const FAILS_PER_NUMBER = 20;
+const NUMBER_WINDOW = 60 * 60_000;
+/** First sign-ins with the membership number as password (lib/auth/default-password.ts), per IP… */
 const FIRST_SIGNINS_PER_IP = 10;
+/** …and for the whole site, so nobody can open member after member from many connections. */
+const FIRST_SIGNINS_ALL = 120;
 const FIRST_SIGNIN_WINDOW = 60 * 60_000;
+
+/** The failed sign-in counter of one membership number (cleared by an admin password reset). */
+export const signInFailKey = (number: number) => `signin-fail:${number}`;
 
 const memberSchema = z.object({
   memberNumber: z.string().min(1).max(20),
@@ -76,8 +83,9 @@ const providers: Provider[] = [
       if (!number) return null;
       const ip = await clientIp().catch(() => "unknown");
       const ipKey = `signin-fail:${number}:${ip}`;
-      const numberKey = `signin-fail:${number}`;
-      if (isLimited(ipKey, FAILS_PER_IP) || isLimited(numberKey, FAILS_PER_NUMBER)) throw new SignInRateLimited();
+      const numberKey = signInFailKey(number);
+      const [ipLimited, numberLimited] = await Promise.all([isLimited(ipKey, FAILS_PER_IP), isLimited(numberKey, FAILS_PER_NUMBER)]);
+      if (ipLimited || numberLimited) throw new SignInRateLimited();
 
       const user = await db.user.findUnique({
         where: { memberNumber: number },
@@ -102,13 +110,21 @@ const providers: Provider[] = [
       const firstSignIn = !verified && user !== null && canUseDefaultPassword(user) && isDefaultPassword(parsed.data.password, number);
       // Anyone who knows a number could try it: cap first sign-ins per connection, so nobody
       // can open member after member (a family or the gym Wi-Fi stays well below this).
-      const firstKey = `first-signin:${ip}`;
-      if (firstSignIn && isLimited(firstKey, FIRST_SIGNINS_PER_IP)) throw new SignInRateLimited();
-      if (firstSignIn) hit(firstKey, FIRST_SIGNINS_PER_IP, FIRST_SIGNIN_WINDOW);
+      if (firstSignIn) {
+        const firstKey = `first-signin:${ip}`;
+        const allKey = "first-signin:all";
+        if ((await isLimited(firstKey, FIRST_SIGNINS_PER_IP)) || (await isLimited(allKey, FIRST_SIGNINS_ALL))) throw new SignInRateLimited();
+        await Promise.all([hit(firstKey, FIRST_SIGNINS_PER_IP, FIRST_SIGNIN_WINDOW), hit(allKey, FIRST_SIGNINS_ALL, FIRST_SIGNIN_WINDOW)]);
+      }
       if (!user || !(verified || firstSignIn)) {
-        hit(ipKey, FAILS_PER_IP, FAIL_WINDOW);
-        hit(numberKey, FAILS_PER_NUMBER, FAIL_WINDOW);
+        await Promise.all([hit(ipKey, FAILS_PER_IP, FAIL_WINDOW), hit(numberKey, FAILS_PER_NUMBER, NUMBER_WINDOW)]);
         return null;
+      }
+      // Old, weaker hash (lib/auth/password.ts): store it again with today's settings.
+      if (verified && user.passwordHash && needsRehash(user.passwordHash)) {
+        await db.user
+          .update({ where: { id: user.id }, data: { passwordHash: await hashPassword(parsed.data.password) } })
+          .catch((e) => console.error("[auth] re-hash failed", e instanceof Error ? e.message : e));
       }
       // Demo accounts only work while they're switched on (see lib/env.ts).
       if (user.isTestAccount && !testAccountsEnabled) return null;
