@@ -344,14 +344,10 @@
     "inStock": "In stock",
     "sku": "SKU",
     "regulatory": "Registration no.",
-    "viewIn3d": "View in 3D",
-    "close3d": "Close viewer",
-    "dragHint": "Drag to rotate",
     "noResults": "No products match your filters.",
     "disclaimerTitle": "Supplement notice",
     "disclaimer": "Supplements are not intended to diagnose, treat, cure or prevent any disease and are not a substitute for a varied diet. Consult your doctor before use, especially if you are pregnant, nursing, taking medication or have a medical condition. Keep out of reach of children.",
-    "demoNotice": "Demo products with placeholder names and prices.",
-    "modelLabel": "3D model of {name}"
+    "demoNotice": "Demo products with placeholder names and prices."
   },
   "cart": {
     "title": "Your cart",
@@ -490,6 +486,7 @@
     "welcomeTitle": "Welcome to GRAMS GYM!",
     "welcomeBody": "This is your membership number. You'll use it to sign in — keep it safe.",
     "coach": "PT coach",
+    "sessions": "My sessions",
     "referrals": "Invite friends",
     "phoneTaken": "This phone number is already used by another member.",
     "emailTaken": "This email is already used by another member.",
@@ -533,7 +530,17 @@
     "mustChangeTitle": "Choose your own password",
     "mustChangeBody": "Before you continue, choose a new password. Your current password is your membership number, or the temporary password the front desk gave you.",
     "adminDashboard": "Admin dashboard",
-    "myTrainees": "My trainees"
+    "myTrainees": "My trainees",
+    "sessionsPage": {
+      "title": "My sessions with my coach",
+      "body": "Your sessions with {coach}. Your coach books and changes them; to move one, message your coach or visit the counter.",
+      "noCoach": "You haven't chosen a personal coach yet.",
+      "chooseCoach": "Choose your coach",
+      "none": "No upcoming sessions.",
+      "thisWeek": "This week",
+      "nextWeek": "Next week",
+      "past": "Past sessions"
+    }
   },
   "admin": {
     "title": "Admin",
@@ -975,7 +982,7 @@
         "endingSoon": "Ending within 7 days",
         "inactive": "Not active"
       },
-      "addLabel": "Trainee's membership number",
+      "addLabel": "Add a trainee by their membership number",
       "addSubmit": "Add trainee",
       "added": "Added {name} ({number}).",
       "movedFrom": "Added {name} ({number}). They were with {coach} before.",
@@ -994,7 +1001,7 @@
       "remove": "Remove",
       "removeConfirm": "Remove this member from the coach's trainees?",
       "accountNone": "{coach}'s website account isn't linked yet. Enter its membership number (its role must be STAFF or ADMIN). When they sign in, they see only their own trainees.",
-      "accountLinked": "{coach}'s account: {name} ({number}). This page opens on their trainees when they sign in. To unlink, clear the number and save.",
+      "accountLinked": "{coach}'s website account: {name} ({number}).",
       "accountLabel": "Coach's account number",
       "accountSaved": "Linked to {name} ({number}).",
       "accountUnlinked": "Unlinked.",
@@ -1026,7 +1033,9 @@
         "noUpcoming": "Nothing booked.",
         "past": "Past",
         "openCalendar": "Open the calendar"
-      }
+      },
+      "accountChange": "Change",
+      "addPlaceholder": "Trainee's membership number"
     },
     "calendar": {
       "title": "Calendar",
@@ -1112,7 +1121,44 @@
       "sendHint": "Click “Open WhatsApp & send”, press send inside WhatsApp, then come back. “Next” unlocks after the gap.",
       "restart": "Start over",
       "allDone": "Went through {count} members. 🎉",
-      "passwordNote": "Note: passwords can't be sent, because they're stored hashed and can't be read back. The “login details” message sends the membership number and explains the first-time password is the same number — which is all that members who haven't signed in yet need."
+      "passwordNote": "Note: passwords can't be sent, because they're stored hashed and can't be read back. The “login details” message sends the membership number and explains the first-time password is the same number — which is all that members who haven't signed in yet need.",
+      "howLabel": "How to send",
+      "how": {
+        "auto": "Send automatically",
+        "manual": "One by one from my WhatsApp"
+      },
+      "autoOff": "Automatic sending needs a WhatsApp Business account connected (docs/WHATSAPP.md).",
+      "auto": {
+        "title": "Send automatically",
+        "progress": "{done} of {total} · delivered {sent} · failed {failed}",
+        "modes": {
+          "template": "Approved WhatsApp template",
+          "text": "Plain text"
+        },
+        "template": "Template name",
+        "language": "Language",
+        "params": "Variable values in order ({vars})",
+        "paramsHint": "For example: {example} — in the same order as the template's variables.",
+        "textWarning": "Plain text only reaches people who messaged the gym in the last 24 hours. To reach everyone, use an approved template.",
+        "next": "Next",
+        "start": "Start sending ({count})",
+        "resume": "Resume sending",
+        "sending": "Sending…",
+        "pauseWaiting": "Pause · next message in {s}s",
+        "restart": "Start over",
+        "gapNote": "One message every {s} seconds.",
+        "done": "Finished sending to {count} members.",
+        "stoppedBy": "Sending stopped: {detail}",
+        "keepOpen": "Keep this page open while it sends. If you close it or pause, it continues from the same place. WhatsApp lets a new account reach 250 people a day; the limit grows once the business is verified.",
+        "errors": {
+          "notConfigured": "No WhatsApp Business account connected.",
+          "invalid": "Check the template name and language.",
+          "notFound": "Member not found.",
+          "noPhone": "No phone number.",
+          "tooFast": "Too fast.",
+          "failed": "Not delivered."
+        }
+      }
     },
     "banners": {
       "title": "Announcements & ads",

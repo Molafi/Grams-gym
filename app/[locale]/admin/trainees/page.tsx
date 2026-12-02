@@ -160,14 +160,19 @@ export default async function TraineesPage({ params, searchParams }: PageProps) 
           <AddTraineeForm key={coach} coach={coach} />
         </div>
         {isAdmin ? (
-          <div className="mt-2 border-t border-hairline pt-5">
-            <p className="mb-3 text-sm text-muted">
+          // A one-time setting (which website account is this coach), out of the way once it's done.
+          // Adding trainees above only needs the trainee's number.
+          <details open={!linkedNumber} className="group mt-2 border-t border-hairline pt-4" data-testid="coach-account-setting">
+            <summary className="cursor-pointer list-none text-xs text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
               {linkedNumber
                 ? t("accountLinked", { coach: coachName, name: isolate(linkedUser?.name ?? "—"), number: formatMemberNumber(linkedNumber) })
-                : t("accountNone", { coach: coachName })}
-            </p>
-            <CoachAccountForm key={`${coach}:${linkedNumber ?? ""}`} coach={coach} current={linkedNumber ? formatMemberNumber(linkedNumber) : ""} />
-          </div>
+                : t("accountNone", { coach: coachName })}{" "}
+              <span className="text-ember underline underline-offset-4 group-open:hidden">{t("accountChange")}</span>
+            </summary>
+            <div className="mt-3">
+              <CoachAccountForm key={`${coach}:${linkedNumber ?? ""}`} coach={coach} current={linkedNumber ? formatMemberNumber(linkedNumber) : ""} />
+            </div>
+          </details>
         ) : null}
       </Card>
 

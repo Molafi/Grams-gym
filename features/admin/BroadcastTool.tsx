@@ -7,25 +7,16 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Card } from "@/components/ui/primitives";
 import { formatMemberNumber } from "@/lib/member-number";
 import { broadcastRecipients, type BroadcastAudience, type BroadcastRecipient } from "./broadcast-actions";
+import { fillTemplate } from "@/lib/broadcast";
+import { AutoSender } from "./AutoSender";
 
 const AUDIENCES: BroadcastAudience[] = ["noPassword", "all", "active", "expiring", "expired"];
 const PRESETS = ["login", "renew", "custom"] as const;
 const MIN_COOLDOWN = 15;
 const DEFAULT_COOLDOWN = 30;
 
-/** Fill {number} {name} {firstName} {daysLeft} {site} for one recipient. */
-function fillTemplate(tpl: string, r: BroadcastRecipient): string {
-  const name = r.name?.trim() || "";
-  const firstName = name.split(/\s+/)[0] ?? "";
-  return tpl
-    .replaceAll("{number}", formatMemberNumber(r.number))
-    .replaceAll("{name}", name)
-    .replaceAll("{firstName}", firstName)
-    .replaceAll("{daysLeft}", r.daysLeft != null ? String(r.daysLeft) : "")
-    .replaceAll("{site}", "www.gramsgym.com");
-}
-
-export function BroadcastTool() {
+/** `auto`: the WhatsApp Cloud API is set up, so messages can go out automatically. */
+export function BroadcastTool({ auto = false }: { auto?: boolean }) {
   const t = useTranslations("admin.broadcast");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -34,8 +25,9 @@ export function BroadcastTool() {
   const [result, setResult] = useState<{ audience: BroadcastAudience; recipients: BroadcastRecipient[]; noPhone: number } | null>(null);
   const [loading, setLoading] = useState(false);
   const [preset, setPreset] = useState<(typeof PRESETS)[number]>("login");
-  const [message, setMessage] = useState(() => t("presets.login"));
+  const [message, setMessage] = useState(() => t.raw("presets.login") as string);
   const [cooldown, setCooldown] = useState(DEFAULT_COOLDOWN);
+  const [how, setHow] = useState<"auto" | "manual">(auto ? "auto" : "manual");
 
   const [index, setIndex] = useState(0);
   const [sent, setSent] = useState<Set<number>>(new Set());
@@ -78,7 +70,7 @@ export function BroadcastTool() {
 
   function choosePreset(p: (typeof PRESETS)[number]) {
     setPreset(p);
-    if (p !== "custom") setMessage(t(`presets.${p}`));
+    if (p !== "custom") setMessage((t.raw(`presets.${p}`) as string));
   }
 
   function waHref(r: BroadcastRecipient) {
@@ -181,7 +173,7 @@ export function BroadcastTool() {
             className="field w-full"
             data-testid="broadcast-message"
           />
-          <p className="mt-2 text-xs text-muted">{t("placeholders")}</p>
+          <p className="mt-2 text-xs text-muted">{t("placeholders", { number: "{number}", name: "{name}", firstName: "{firstName}", daysLeft: "{daysLeft}", site: "{site}" })}</p>
           <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-hairline pt-4">
             <label>
               <span className="mb-1 block text-xs text-muted">{t("cooldown")}</span>
@@ -202,8 +194,24 @@ export function BroadcastTool() {
         </Card>
       ) : null}
 
-      {/* Step 3 — send, one at a time */}
       {result && recipients.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm" role="radiogroup" aria-label={t("howLabel")}>
+          {(["auto", "manual"] as const).map((h) => (
+            <label key={h} className={`cursor-pointer rounded-full border px-4 py-1.5 ${how === h ? "border-ember text-ink" : "border-hairline text-muted"} ${h === "auto" && !auto ? "opacity-50" : ""}`}>
+              <input type="radio" name="how" value={h} checked={how === h} disabled={h === "auto" && !auto} onChange={() => setHow(h)} className="sr-only" />
+              {t(`how.${h}`)}
+            </label>
+          ))}
+          {!auto ? <span className="text-xs text-muted">{t("autoOff")}</span> : null}
+        </div>
+      ) : null}
+
+      {result && recipients.length > 0 && how === "auto" ? (
+        <AutoSender key={result.audience} audience={result.audience} recipients={recipients} preset={preset} text={message} gap={cooldown} />
+      ) : null}
+
+      {/* Step 3 — send, one at a time */}
+      {result && recipients.length > 0 && how === "manual" ? (
         <Card className="p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="display text-xl">{t("sendTitle")}</h2>
@@ -250,7 +258,7 @@ export function BroadcastTool() {
             </div>
           ) : null}
         </Card>
-      ) : result ? (
+      ) : result && recipients.length === 0 ? (
         <Card className="p-6">
           <p className="text-sm text-muted">{t("empty")}</p>
         </Card>
