@@ -448,7 +448,7 @@
       "mismatch": "The two passwords don't match.",
       "phoneTaken": "This phone number already has an account. Sign in with your membership number. The first time, your password is your membership number too.",
       "emailTaken": "This email is already used by another member.",
-      "weak": "The password must be at least 8 characters.",
+      "weak": "Choose a stronger password: at least 8 characters, not a common one, and not your membership or phone number.",
       "current": "Your current password is wrong.",
       "generic": "Something went wrong. Please try again.",
       "db": "The database isn't available, so nobody can sign in right now. Please try again shortly.",
@@ -1290,6 +1290,28 @@
         "notFound": "This announcement was deleted.",
         "upload": "The image couldn't be uploaded (JPG, PNG, WebP or AVIF, up to 4 MB).",
         "posterImage": "“Image only” needs an image."
+      }
+    },
+    "roleChange": {
+      "title": "Change role",
+      "body": "Change {name} from {from} to {to}? They'll need to sign in again.",
+      "adminWarning": "An admin can see and change everything: members, memberships, payments and other admins.",
+      "confirm": "Change role",
+      "done": "{name} is now {role}.",
+      "errors": {
+        "invalid": "This role change isn't possible.",
+        "notFound": "This account's role can't be changed.",
+        "password": "That password isn't right.",
+        "rate": "Too many wrong tries. Wait 15 minutes, then try again."
+      }
+    },
+    "resetDialog": {
+      "title": "Reset password",
+      "confirm": "Reset password",
+      "errors": {
+        "notFound": "This account's password can't be reset here.",
+        "password": "That password isn't right.",
+        "rate": "Too many wrong tries. Wait 15 minutes, then try again."
       }
     }
   },

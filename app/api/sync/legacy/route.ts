@@ -3,6 +3,7 @@ import { verifySync } from "@/lib/sync/signature";
 import { MIRROR } from "@/lib/sync/legacy-schema";
 import { ensureTable, mirrorStatus, tableMaxSrcIds, upsertRows, type LegacyRow } from "@/lib/sync/legacy-ingest";
 import { syncMembersFromMirror } from "@/features/admin/legacy-sync";
+import { hit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,6 +36,10 @@ export async function POST(req: Request) {
     env.SYNC_SECRET,
   );
   if (!ok) return json({ error: "invalid signature" }, 401);
+  // A signature is good for 5 minutes (lib/sync/signature.ts): accept each one only once, so a
+  // copied request can't be sent again. The agent signs every request afresh.
+  const signature = req.headers.get("x-sync-signature") ?? "";
+  if (!(await hit(`sync-sig:${signature}`, 1, 10 * 60_000)).ok) return json({ error: "replayed request" }, 409);
 
   let payload: { op?: string; table?: string; rows?: LegacyRow[] };
   try {

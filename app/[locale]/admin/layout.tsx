@@ -4,6 +4,8 @@ import { requireRole } from "@/lib/auth/guards";
 import { AdminNav } from "./nav";
 import { GuestGuard } from "@/features/admin/GuestGuard";
 import { signOutAction } from "@/features/auth/actions";
+import { ChangePasswordForm } from "@/features/auth/AuthForms";
+import { Card } from "@/components/ui/primitives";
 import { Link } from "@/lib/i18n/navigation";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -82,14 +84,18 @@ export default async function AdminLayout({ children, params }: { children: Reac
           </p>
         ) : null}
         {user.mustChangePassword ? (
-          <p role="alert" className="mb-6 rounded-xl border border-warning/50 bg-warning/10 px-4 py-3 text-sm">
-            {ta("mustChange")}{" "}
-            <Link href="/account/settings" className="text-ember underline underline-offset-4">
-              {ta("mustChangeLink")}
-            </Link>
-          </p>
-        ) : null}
-        <GuestGuard enabled={user.isGuest}>{children}</GuestGuard>
+          // A temporary password opens nothing in the admin area (the server refuses every admin
+          // action too, lib/auth/guards.ts): choosing a real one comes first.
+          <div data-testid="admin-must-change">
+            <Card className="max-w-xl p-7">
+              <h2 className="display text-xl">{ta("mustChangeTitle")}</h2>
+              <p className="mb-6 mt-2 text-sm text-muted">{ta("mustChangeBody")}</p>
+              <ChangePasswordForm />
+            </Card>
+          </div>
+        ) : (
+          <GuestGuard enabled={user.isGuest}>{children}</GuestGuard>
+        )}
       </div>
     </div>
   );

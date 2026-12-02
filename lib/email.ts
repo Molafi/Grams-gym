@@ -23,7 +23,9 @@ const resend: EmailProvider = {
 
 const consoleProvider: EmailProvider = {
   async send(msg) {
-    console.info(`[email] to=${msg.to} subject="${msg.subject}"\n${msg.text}`);
+    // In production the logs must not hold customers' addresses and orders: subject only.
+    if (process.env.NODE_ENV === "production") console.info(`[email] not sent (RESEND_API_KEY not set): "${msg.subject}"`);
+    else console.info(`[email] to=${msg.to} subject="${msg.subject}"\n${msg.text}`);
   },
 };
 

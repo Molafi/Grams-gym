@@ -34,7 +34,8 @@ export async function startMembershipCheckout(_prev: JoinState, formData: FormDa
   if (!user) {
     redirect(signInPath(input.locale, `/${input.locale}/packages?join=${input.plan}&interval=${input.interval}`));
   }
-  if (user.isGuest) return { error: "generic" }; // view-only guest admin
+  // View-only guest admin, or a temporary password still to replace (the account page asks first).
+  if (user.isGuest || user.mustChangePassword) return { error: "generic" };
 
   try {
     await enforceRateLimit("membership-checkout", 8, 60_000, user.id);
@@ -135,6 +136,7 @@ export async function simulateMembershipPayment(formData: FormData): Promise<voi
 async function ownedSubscription(subscriptionId: string) {
   const user = await getSessionUser();
   if (!user) throw new Error("UNAUTHENTICATED");
+  if (user.isGuest || user.mustChangePassword) throw new Error("FORBIDDEN");
   const sub = await db.subscription.findFirst({ where: { id: subscriptionId, userId: user.id } });
   if (!sub) throw new Error("NOT_FOUND");
   return sub;

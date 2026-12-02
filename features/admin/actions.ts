@@ -6,6 +6,8 @@ import { Prisma, type OrderStatus } from "@prisma/client";
 import { db } from "@/lib/db";
 import { assertRole, AuthError } from "@/lib/auth/guards";
 import { confirmPassword } from "@/lib/auth/confirm";
+import { signInFailKey } from "@/lib/auth/auth";
+import { clearLimit } from "@/lib/rate-limit";
 import { intervalFor, latinDigits } from "@/lib/legacy-import";
 import { audit } from "@/lib/audit";
 import { addMonths, effectiveEndsAt, extensionBase, MAX_ADD_MONTHS } from "@/lib/membership";
@@ -192,13 +194,19 @@ export async function grantMembership(_prev: AdminState, fd: FormData): Promise<
  */
 export async function resetMemberPassword(_prev: AdminState, fd: FormData): Promise<AdminState> {
   const actor = await assertRole("ADMIN");
-  const id = String(fd.get("id"));
-  const target = await db.user.findUnique({ where: { id }, select: { role: true, isTestAccount: true, memberNumber: true, name: true } });
-  if (!target || target.isTestAccount) return { error: "notFound" };
+  const id = z.string().min(1).max(64).safeParse(fd.get("id"));
+  if (!id.success) return { error: "notFound" };
+  const target = await db.user.findUnique({ where: { id: id.data }, select: { role: true, isTestAccount: true, isGuest: true, memberNumber: true, name: true } });
+  if (!target || target.isTestAccount || target.isGuest) return { error: "notFound" };
+  // Whoever gets the temporary password gets into the account: the admin confirms with their own password.
+  const confirmed = await confirmPassword(actor, fd.get("password"), "user.password_reset");
+  if (confirmed !== "ok") return { error: confirmed };
   const tempPassword = temporaryPassword();
   // sessionVersion bump signs the member out everywhere (e.g. "someone else knows my password").
-  await db.user.update({ where: { id }, data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, sessionVersion: { increment: 1 } } });
-  await audit(actor.id, "user.password_reset", "User", id);
+  await db.user.update({ where: { id: id.data }, data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, sessionVersion: { increment: 1 } } });
+  // A member locked out by wrong guesses can sign in with the new password straight away.
+  await clearLimit(signInFailKey(target.memberNumber));
+  await audit(actor.id, "user.password_reset", "User", id.data, { role: target.role });
   return { ok: true, tempPassword, memberNumber: formatMemberNumber(target.memberNumber), name: target.name };
 }
 
@@ -239,17 +247,25 @@ export async function cancelManualMembership(_prev: MembershipActionState, fd: F
 
 /* ─── Members ────────────────────────────────────────────────────────────── */
 
-export async function changeRole(fd: FormData): Promise<void> {
+export type RoleState = { ok?: boolean; error?: "invalid" | "notFound" | "password" | "rate" };
+
+/** Make a member a coach (STAFF) or admin, or back. Asks for the admin's password. */
+export async function changeRole(_prev: RoleState, fd: FormData): Promise<RoleState> {
   const actor = await assertRole("ADMIN");
-  const id = String(fd.get("id"));
-  const role = z.enum(["MEMBER", "STAFF", "ADMIN"]).parse(fd.get("role"));
-  if (id === actor.id) throw new Error("You cannot change your own role");
-  const target = await db.user.findUniqueOrThrow({ where: { id }, select: { isGuest: true, isTestAccount: true } });
+  const id = z.string().min(1).max(64).safeParse(fd.get("id"));
+  const role = z.enum(["MEMBER", "STAFF", "ADMIN"]).safeParse(fd.get("role"));
+  if (!id.success || !role.success || id.data === actor.id) return { error: "invalid" };
+  const target = await db.user.findUnique({ where: { id: id.data }, select: { isGuest: true, isTestAccount: true, role: true } });
   // The shared view-only guest and the test logins keep the role they were built with.
-  if (target.isGuest || target.isTestAccount) throw new Error("This account's role can't be changed");
-  await db.user.update({ where: { id }, data: { role } });
-  await audit(actor.id, "user.role", "User", id, { role });
+  if (!target || target.isGuest || target.isTestAccount) return { error: "notFound" };
+  if (target.role === role.data) return { ok: true };
+  const confirmed = await confirmPassword(actor, fd.get("password"), "user.role");
+  if (confirmed !== "ok") return { error: confirmed };
+  // sessionVersion bump: the account signs in again with its new rights everywhere.
+  await db.user.update({ where: { id: id.data }, data: { role: role.data, sessionVersion: { increment: 1 } } });
+  await audit(actor.id, "user.role", "User", id.data, { role: role.data, from: target.role });
   revalidateAdmin(fd);
+  return { ok: true };
 }
 
 const staffSchema = z.object({

@@ -58,7 +58,7 @@ export async function requireRole(locale: string, min: Role, callbackPath: strin
 }
 
 export class AuthError extends Error {
-  constructor(public code: "UNAUTHENTICATED" | "FORBIDDEN" | "READ_ONLY") {
+  constructor(public code: "UNAUTHENTICATED" | "FORBIDDEN" | "READ_ONLY" | "MUST_CHANGE_PASSWORD") {
     super(code);
   }
 }
@@ -66,18 +66,23 @@ export class AuthError extends Error {
 /**
  * For server actions / route handlers: throws instead of redirecting.
  * Every admin change and the CSV export go through here, so the view-only guest admin is
- * stopped in one place.
+ * stopped in one place. So is a session still on a temporary password (the member number on a
+ * first sign-in, or one the front desk gave): it can only choose a new password.
  */
 export async function assertRole(min: Role): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) throw new AuthError("UNAUTHENTICATED");
   if (!hasRole(user, min)) throw new AuthError("FORBIDDEN");
   if (user.isGuest) throw new AuthError("READ_ONLY");
+  if (user.mustChangePassword) throw new AuthError("MUST_CHANGE_PASSWORD");
   return user;
 }
 
-/** For member-side actions (orders, memberships, profile): the guest admin can't use them. */
+/**
+ * For member-side actions (orders, memberships, profile): not the guest admin, and not until a
+ * temporary password has been replaced.
+ */
 export async function getActingUser(): Promise<SessionUser | null> {
   const user = await getSessionUser();
-  return user && !user.isGuest ? user : null;
+  return user && !user.isGuest && !user.mustChangePassword ? user : null;
 }
