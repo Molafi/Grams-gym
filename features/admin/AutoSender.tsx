@@ -128,7 +128,8 @@ export function AutoSender({
   const fields = current ? { number: current.number, name: current.name, daysLeft: current.daysLeft } : null;
 
   return (
-    <Card className="space-y-5 p-6" data-testid="auto-sender">
+    <div data-testid="auto-sender">
+      <Card className="space-y-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="display text-xl">{t("title")}</h2>
         <span className="text-sm text-muted" data-testid="auto-progress">
@@ -240,6 +241,7 @@ export function AutoSender({
         </ul>
       ) : null}
       <p className="text-xs text-muted">{t("keepOpen")}</p>
-    </Card>
+      </Card>
+    </div>
   );
 }

@@ -84,9 +84,11 @@ export default async function SessionsPage({ params }: PageProps) {
       </Card>
 
       {upcoming.length === 0 ? (
-        <Card className="p-7 text-sm text-muted" data-testid="sessions-empty">
+        <div data-testid="sessions-empty">
+      <Card className="p-7 text-sm text-muted">
           {t("none")}
         </Card>
+        </div>
       ) : (
         [...weeks.entries()].map(([w, items]) => (
           <section key={w} aria-label={weekLabel(w)}>
