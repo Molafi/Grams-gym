@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { assertRole, AuthError } from "@/lib/auth/guards";
 import { confirmPassword } from "@/lib/auth/confirm";
 import { signInFailKey } from "@/lib/auth/auth";
-import { clearLimit } from "@/lib/rate-limit";
+import { clearLimit, clearLimitPrefix } from "@/lib/rate-limit";
 import { intervalFor, latinDigits } from "@/lib/legacy-import";
 import { audit } from "@/lib/audit";
 import { addMonths, effectiveEndsAt, extensionBase, MAX_ADD_MONTHS } from "@/lib/membership";
@@ -206,6 +206,7 @@ export async function resetMemberPassword(_prev: AdminState, fd: FormData): Prom
   await db.user.update({ where: { id: id.data }, data: { passwordHash: await hashPassword(tempPassword), mustChangePassword: true, sessionVersion: { increment: 1 } } });
   // A member locked out by wrong guesses can sign in with the new password straight away.
   await clearLimit(signInFailKey(target.memberNumber));
+  await clearLimitPrefix(`${signInFailKey(target.memberNumber)}:`);
   await audit(actor.id, "user.password_reset", "User", id.data, { role: target.role });
   return { ok: true, tempPassword, memberNumber: formatMemberNumber(target.memberNumber), name: target.name };
 }

@@ -97,6 +97,18 @@ export async function clearLimit(key: string): Promise<void> {
   }
 }
 
+/** Forget every key that starts with `prefix` (e.g. one member's failed sign-ins from every IP). */
+export async function clearLimitPrefix(prefix: string): Promise<void> {
+  for (const k of buckets.keys()) if (k.startsWith(prefix)) buckets.delete(k);
+  if (!dbUsable()) return;
+  const pattern = `${prefix.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  try {
+    await db.$executeRaw`DELETE FROM "RateLimit" WHERE "key" LIKE ${pattern}`;
+  } catch (e) {
+    switchToMemory(e);
+  }
+}
+
 /** True if `key` already used up `limit` in its current window (does not count as a hit). */
 export async function isLimited(key: string, limit: number): Promise<boolean> {
   key = cap(key);
