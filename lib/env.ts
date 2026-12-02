@@ -58,6 +58,15 @@ const schema = z.object({
   /** Shared secret for the legacy desktop-DB sync endpoint (/api/sync/legacy). */
   SYNC_SECRET: opt,
 
+  /**
+   * WhatsApp Business Platform (Cloud API), for sending from Admin → WhatsApp automatically
+   * (docs/WHATSAPP.md). Optional: without them the page opens chats one by one instead.
+   */
+  WHATSAPP_TOKEN: opt,
+  WHATSAPP_PHONE_NUMBER_ID: opt.refine((v) => v === undefined || /^\d{5,30}$/.test(v), "must be the numeric phone number ID"),
+  /** Graph API base, e.g. https://graph.facebook.com/v23.0 (tests point it at a stand-in). */
+  WHATSAPP_API_URL: opt.refine((v) => v === undefined || /^https?:\/\/[^\s]+$/.test(v), "must be a URL"),
+
   /** Free days for the inviter when an invited member's first membership starts. 0 = off. */
   REFERRAL_BONUS_DAYS: z.coerce.number().int().min(0).max(90).default(7),
   /** One-time free days for having both an email and a phone number on file. 0 = off. */
@@ -108,6 +117,9 @@ export const testDataAllowed = testAccountsEnabled || env.LEMONSQUEEZY_TEST_MODE
 
 /** The legacy desktop-DB sync endpoint only accepts requests when a secret is set. */
 export const syncConfigured = Boolean(env.SYNC_SECRET && env.SYNC_SECRET.length >= 16);
+
+/** Admin → WhatsApp can send automatically through the WhatsApp Cloud API. */
+export const whatsappConfigured = Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
 
 export const lemonSqueezyConfigured = Boolean(
   env.LEMONSQUEEZY_API_KEY && env.LEMONSQUEEZY_STORE_ID && env.LEMONSQUEEZY_WEBHOOK_SECRET,

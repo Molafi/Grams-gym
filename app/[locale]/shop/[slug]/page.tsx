@@ -51,7 +51,6 @@ export default async function ProductPage({ params }: Props) {
   const tc = await getTranslations({ locale, namespace: "common" });
   const en = locale === "en";
   const name = en ? product.nameEn : product.nameAr;
-  const first = product.variants[0];
 
   return (
     <section className="atmosphere pb-24 pt-32">
@@ -63,17 +62,7 @@ export default async function ProductPage({ params }: Props) {
         <div className="grid gap-12 lg:grid-cols-[1.1fr_1fr]">
           <ProductStage
             name={name}
-            pack={{
-              shape: product.shape,
-              labelColor: product.labelColor,
-              accentColor: product.accentColor,
-              brand: product.brand,
-              name,
-              flavor: first ? (en ? first.flavorEn : first.flavorAr) : null,
-              size: first?.sizeLabel ?? null,
-              rtl: !en,
-              glbUrl: product.glbUrl,
-            }}
+            pack={{ shape: product.shape, labelColor: product.labelColor, accentColor: product.accentColor, brand: product.brand }}
           />
           <div className="relative z-10">
             <div className="flex flex-wrap gap-2">

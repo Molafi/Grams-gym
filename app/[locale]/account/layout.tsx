@@ -8,6 +8,8 @@ import { signOutAction } from "@/features/auth/actions";
 import { ChangePasswordForm } from "@/features/auth/AuthForms";
 import { AccountTabs } from "./tabs";
 import { formatMemberNumber } from "@/lib/member-number";
+import { db } from "@/lib/db";
+import { optionalRead } from "@/lib/db-status";
 
 export const metadata = { robots: { index: false } };
 
@@ -16,6 +18,13 @@ export default async function AccountLayout({ children, params }: { children: Re
   const user = await requireUser(locale, `/${locale}/account`);
   const t = await getTranslations({ locale, namespace: "account" });
   const tn = await getTranslations({ locale, namespace: "nav" });
+  // "My sessions" for members with a personal coach, or with sessions booked by one.
+  const hasSessions = Boolean(
+    await optionalRead("sessions tab", async () => {
+      const me = await db.user.findUnique({ where: { id: user.id }, select: { ptCoach: true } });
+      return me?.ptCoach ? true : (await db.appointment.count({ where: { userId: user.id } }).catch(() => 0)) > 0;
+    }),
+  );
 
   return (
     <section className="min-h-[80vh] pb-24 pt-36">
@@ -59,7 +68,7 @@ export default async function AccountLayout({ children, params }: { children: Re
           </Card>
         ) : (
           <>
-            <AccountTabs />
+            <AccountTabs sessions={hasSessions} />
             <div className="mt-10">{children}</div>
           </>
         )}

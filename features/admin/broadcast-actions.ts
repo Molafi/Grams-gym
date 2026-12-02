@@ -5,6 +5,10 @@ import { assertRole } from "@/lib/auth/guards";
 import { audit } from "@/lib/audit";
 import { toE164 } from "@/lib/business";
 import { isMembershipActive, remainingFor } from "@/features/billing/membership";
+import { whatsappConfigured } from "@/lib/env";
+import { sendWhatsApp, type WaMessage } from "@/lib/whatsapp";
+import { fillTemplate, MIN_AUTO_GAP_SECONDS, templateParams } from "@/lib/broadcast";
+import { clientIp } from "@/lib/rate-limit";
 
 /**
  * Builds the recipient list for the WhatsApp broadcast (app/[locale]/admin/broadcast). The admin
@@ -95,4 +99,83 @@ export async function broadcastRecipients(audienceRaw: string): Promise<Broadcas
 
   await audit(actor.id, "broadcast.build", "User", null, { audience, recipients: recipients.length, noPhone });
   return { audience, recipients, noPhone };
+}
+
+/* ─── Automatic sending (WhatsApp Cloud API) ─────────────────────────────── */
+
+export type AutoSendState = {
+  ok?: boolean;
+  /** "stop": account/template problem — every next message would fail the same way. */
+  error?: "notConfigured" | "invalid" | "notFound" | "noPhone" | "tooFast" | "failed";
+  stop?: boolean;
+  /** Meta's error message, for the admin. */
+  detail?: string;
+};
+
+const lastSend = new Map<string, number>();
+
+/**
+ * Admin → WhatsApp, automatic mode: send one member their message through the Cloud API. The
+ * page calls this once per member with the gap the admin chose; the server builds the message
+ * from the member's own record (the page only says who and which message) and refuses sends
+ * closer together than MIN_AUTO_GAP_SECONDS per admin.
+ */
+export async function autoSendOne(input: {
+  memberNumber: number;
+  mode: "template" | "text";
+  template?: string;
+  language?: string;
+  params?: string;
+  text?: string;
+}): Promise<AutoSendState> {
+  const actor = await assertRole("ADMIN");
+  if (!whatsappConfigured) return { error: "notConfigured", stop: true };
+  const n = Number(input.memberNumber);
+  if (!Number.isSafeInteger(n) || n <= 0) return { error: "invalid" };
+  let message: WaMessage | null = null;
+  if (input.mode === "template") {
+    const name = String(input.template ?? "").trim();
+    const lang = String(input.language ?? "").trim();
+    if (!/^[a-z0-9_]{1,512}$/.test(name) || !/^[a-z]{2,3}(_[A-Z]{2})?$/.test(lang)) return { error: "invalid", stop: true };
+    message = { kind: "template", name, language: lang, params: [] };
+  } else {
+    const text = String(input.text ?? "");
+    if (!text.trim() || text.length > 900) return { error: "invalid", stop: true };
+    message = { kind: "text", body: text };
+  }
+
+  const key = `${actor.id}:${await clientIp().catch(() => "")}`;
+  const now = Date.now();
+  if (now - (lastSend.get(key) ?? 0) < MIN_AUTO_GAP_SECONDS * 1000) return { error: "tooFast" };
+  lastSend.set(key, now);
+
+  // Same rules as the recipient list: a real member with a phone.
+  const m = await db.user.findUnique({
+    where: { memberNumber: n },
+    select: { id: true, name: true, phone: true, memberNumber: true, role: true, isTestAccount: true, isGuest: true, isDemo: true, subscriptions: { orderBy: { createdAt: "desc" }, take: 5 } },
+  });
+  if (!m || m.role !== "MEMBER" || m.isTestAccount || m.isGuest || m.isDemo) return { error: "notFound" };
+  const phone = waPhone(m.phone);
+  if (!phone) return { error: "noPhone" };
+  const at = new Date();
+  const sub = m.subscriptions.find((s) => isMembershipActive(s, at)) ?? m.subscriptions[0] ?? null;
+  const rem = sub && isMembershipActive(sub, at) ? remainingFor(sub, at) : null;
+  const fields = { number: m.memberNumber, name: m.name, daysLeft: rem ? rem.days : null };
+  if (message.kind === "template") message = { ...message, params: templateParams(String(input.params ?? ""), fields) };
+  else message = { kind: "text", body: fillTemplate(message.body, fields) };
+
+  const res = await sendWhatsApp(phone, message);
+  await audit(actor.id, res.ok ? "whatsapp.sent" : "whatsapp.failed", "User", m.id, {
+    memberNumber: m.memberNumber,
+    mode: message.kind,
+    ...(message.kind === "template" ? { template: message.name } : {}),
+    ...(res.ok ? { id: res.id } : { code: res.code, error: res.message }),
+  });
+  return res.ok ? { ok: true } : { error: "failed", stop: res.stop, detail: res.message };
+}
+
+/** Whether the page can offer automatic sending (the settings are in Vercel). */
+export async function autoSendAvailable(): Promise<boolean> {
+  await assertRole("ADMIN");
+  return whatsappConfigured;
 }

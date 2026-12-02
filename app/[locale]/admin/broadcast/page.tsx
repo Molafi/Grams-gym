@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { PageProps } from "@/lib/metadata";
 import { requireRole } from "@/lib/auth/guards";
 import { BroadcastTool } from "@/features/admin/BroadcastTool";
+import { whatsappConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function BroadcastPage({ params }: PageProps) {
         <h1 className="display text-4xl">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">{t("body")}</p>
       </div>
-      <BroadcastTool />
+      <BroadcastTool auto={whatsappConfigured} />
     </div>
   );
 }

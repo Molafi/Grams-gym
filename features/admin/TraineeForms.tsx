@@ -35,7 +35,7 @@ export function AddTraineeForm({ coach }: { coach: CoachKey }) {
       <input type="hidden" name="coach" value={coach} />
       <label className="min-w-[12rem] flex-1 sm:flex-none">
         <span className="mb-1 block text-xs text-muted">{t("addLabel")}</span>
-        <input name="memberNumber" required inputMode="numeric" maxLength={20} className="field text-start" dir="ltr" placeholder="04529" autoComplete="off" />
+        <input name="memberNumber" required inputMode="numeric" maxLength={20} className="field text-start" dir="ltr" placeholder={t("addPlaceholder")} autoComplete="off" />
       </label>
       <Button type="submit" disabled={pending}>
         <UserPlus className="h-4 w-4" aria-hidden /> {pending ? tc("loading") : t("addSubmit")}
