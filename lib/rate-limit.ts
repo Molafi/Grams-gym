@@ -18,7 +18,7 @@ const RETRY_DB_AFTER_MS = 60_000;
 let memoryUntil = 0;
 let lastWarning = 0;
 
-function useMemory(e: unknown) {
+function switchToMemory(e: unknown) {
   memoryUntil = Date.now() + RETRY_DB_AFTER_MS;
   if (Date.now() - lastWarning < 10 * 60_000) return;
   lastWarning = Date.now();
@@ -79,7 +79,7 @@ export async function hit(key: string, limit: number, windowMs: number): Promise
         return { ok: count <= limit, retryAfter: count <= limit ? 0 : Math.max(1, Math.ceil((new Date(row.resetAt).getTime() - now.getTime()) / 1000)) };
       }
     } catch (e) {
-      useMemory(e);
+      switchToMemory(e);
     }
   }
   return memoryHit(key, limit, windowMs);
@@ -93,7 +93,7 @@ export async function clearLimit(key: string): Promise<void> {
   try {
     await db.$executeRaw`DELETE FROM "RateLimit" WHERE "key" = ${key}`;
   } catch (e) {
-    useMemory(e);
+    switchToMemory(e);
   }
 }
 
@@ -106,7 +106,7 @@ export async function isLimited(key: string, limit: number): Promise<boolean> {
         SELECT "count" FROM "RateLimit" WHERE "key" = ${key} AND "resetAt" > ${new Date()}`;
       return Number(rows[0]?.count ?? 0) >= limit;
     } catch (e) {
-      useMemory(e);
+      switchToMemory(e);
     }
   }
   const b = buckets.get(key);
